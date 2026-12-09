@@ -4,13 +4,21 @@
 
 r4 包、入口与恢复启动均已确认，执行证据在 `deployment_evidence/resume-r4/bootstrap-status-1419.json`。尾部收据 `film-tail-receipt-1421.json` 的更新时间为 14:18:00 UTC：Kling512、Kling219 为已有文件验证；Kling475 和 Seedance482 经持久文件转存新增保存，分别耗时 9.244 秒、17.251 秒。合并证据见 `deployment_evidence/resume-r4/combined-film-receipts.json`：99 个唯一 FilmBench 样本完整验证，加上 GenBuster100、ViF100 共 299/300。最后 Kling362 尚缺完成收据；不能将上传动作或目录文件大小当作完整校验成功。
 
+当前部署包为 `expanded-resume-r4-source.zip`，241,557 字节、55 文件；身份见 `deployment_evidence/resume-r4-package.json`。当前应读 `resume-bootstrap-r4/` 与 `expanded-20261209-ms-03-r4/`，r1–r3 目录仅用于历史故障诊断。
+
+## 本地接续准备更新
+
+在观察入口仍受限、没有新增云端证据的条件下，已修正当前 r4 的交接路径，新增只读状态/结果收集工具，并补强全帧复检的逐窗口审计：从原始 `windows.jsonl` 重建窗口计划、帧覆盖与最高分，缺失或错误窗口不计为完整复检。相关本地回归通过；这些是接续代码改进，不是新增 GPU 预测。详见 [状态读取指南](reports/resume-observation-guide.md)。已部署的 r4 源码包未改动。
+
+## 历史恢复与持久化记录
+
 r1 已于 13:29:59 UTC 因数据准备 2,700 秒超时失败（124）。原监督器最终 `session_finished`，首批退出码 0、比较 1、修复 1，`release_required=true`。当时 FilmBench CPU 收据为 95/100；合并后续尾部收据的当前覆盖已为 99/100。已持久保存的模型和数据不受 bootstrap 失败影响。
 
-r2 复用已经在网盘完整保存的两模型权重和已验证视频；不重新从 HF 下载权重或安装 Torch。剩余 5 条 FilmBench 已在本地从官方公开源完整下载并校验，共 128,866,985 字节、用时 27.20 秒，已保存至持久文件存储。私有传输描述已单独上传网盘，有效期截至 **14:42:47 UTC**；这不代表 5 条已转存到 GPU 网盘，须读取实际 staging 收据。
+r2–r4 的恢复设计均复用已在网盘完整保存的两模型权重和已验证视频，不重新从 HF 下载权重或安装 Torch。此前补齐的 5 条 FilmBench 已在本地从官方公开源完整下载并校验，共 128,866,985 字节、用时 27.20 秒，已保存至持久文件存储。私有传输描述有效期已于 **2026-12-09 14:42:47 UTC** 结束，不能直接复用；最后读回的实际 NAS 转存收据仅确认其中 4/5 条。
 
 r2 源码包 `expanded-resume-r2-source.zip` 为 240,417 字节、55 文件，SHA256 `c58ebf823e91a86b89f2a918c4b9a7d9760e081d5988a79ae6a7dc9d79a8157a`；入口 1,611 字节，SHA256 `a4598d7e198b4c4c1b5dc79faa6f2dace8a80458be8d07bb5cbc7c5f7affad8b`，两文件均已云端回读校验。内层工作预算 14,280 秒加 60 秒清理、每模型基线 3,000 秒、每模型复检 5,400 秒、外层冷启动 18,000 秒；本次在 6.31 秒的镜像兼容探测处失败，尚未进入这些评测阶段。
 
-本轮源码 ZIP 为 198,426 字节，SHA256 `a365bbfe361a47eae539a2a06af2785256c84c4427dc01a59758b31e55eddc1a`。修复已于 12:40:23 UTC 被接收；Native 传输从 12:41:07 UTC 开始，截至 12:45 UTC 已完成四个 safetensors 分片、索引和校验证明的传输与持久化。392 个张量的 CPU 加载结果逐位一致；这不代替 GPU 模型前向验证。云端持久索引为 `/mnt/AI_Video_Lab_20261209/artifacts/models/native_scale_sharded/model.safetensors.index.json`。
+历史 r1 修复源码 ZIP 为 198,426 字节，SHA256 `a365bbfe361a47eae539a2a06af2785256c84c4427dc01a59758b31e55eddc1a`。修复已于 12:40:23 UTC 被接收；Native 传输从 12:41:07 UTC 开始，截至 12:45 UTC 已完成四个 safetensors 分片、索引和校验证明的传输与持久化。392 个张量的 CPU 加载结果逐位一致；这不代替 GPU 模型前向验证。云端持久索引为 `/mnt/AI_Video_Lab_20261209/artifacts/models/native_scale_sharded/model.safetensors.index.json`。
 
 ## 已取得的实测结果
 
@@ -61,8 +69,8 @@ r4 已进入真实尾部数据转存阶段；这尚不证明环境兼容检查�
 | 项目 | 已确认状态 |
 | --- | --- |
 | DefakerOne2 preview | 九个必需文件已完整校验并保存网盘；首批 10 条及正式 30 条均已跑通 |
-| Native-Scale / Qwen2.5ViT 720p | 六个分片格式文件已完整传入、校验并持久保存；GPU 前向待验证，无有效预测 |
-| 提交 | `20261209-ms-03` / v8 |
+| Native-Scale / Qwen2.5ViT 720p | 六个分片格式文件已完整传入、校验并持久保存；GPU 前向待验证，尚无已回读的有效预测 |
+| 运行身份 | submission `20261209-ms-03`；当前恢复 run_id `r4`；v8 为历史首次成功部署 |
 | 当前恢复实例 | `w0GMk4`，A4000 16GB，¥1.35/小时；最后 UI 运行中，r4 最后回读在转存数据，观察入口受安全策略阻断，当前进度未知 |
 | 前一实例与快照 | `wnmgWA` 已释放，14:14 UTC 生成的免费 24 小时临时快照保留 |
 | 旧 r1 实例 | `Zrm7EN`，A4000 16GB；任务已失败，约 14:06 UTC 已确认释放 |
@@ -76,7 +84,7 @@ r4 已进入真实尾部数据转存阶段；这尚不证明环境兼容检查�
 
 Native 官方原始权重的本地完整副本为 1,337,515,374 字节、SHA256 `1cd9c3b7b9ecfe68ccc121a556a7a9db551f50d672c904751e98540860021e3d`，路径 `/workspace/shared/ai_video_transfer/Qwen2.5ViT-720p.verified.pth`。云端使用已逐位验证的 safetensors 分片格式，完整收据已确认成功；旧浏览器整包上传在 3% 取消，残留文件不得使用。Native 环境安装的 Transformers 为 5.27.0，真实 GPU 兼容性仍待验证。
 
-## 数据已到云端
+## 历史 smoke30 已验证数据
 
 以下是**固定冒烟测试样本**，不是完整训练集：
 
@@ -106,11 +114,11 @@ v7 的张量参数错误已由本轮真实 GPU 前向成功验证修复。模型
 - 先前旧 GPU 的约 6.5 GB 永久环境快照被自动审批拒绝，已取消且未创建。此次是在 r3 终止状态已确认后，经正常暂停/恢复流程生成的 24 小时临时快照，属于另一次已确认操作；不得将它记为此前被拒的永久快照操作成功。
 - 不重复下载已验证的 Defaker 权重，也不重新跑已完成 30 条来充当第二模型结果。
 - Native 本地原始副本与云端分片副本均已完整校验；接手直接复用已持久化的分片索引，勿使用取消于 3% 的旧浏览器整包上传文件。
-- 已从网盘 v8 ZIP 恢复 32 个脚本、源码和配置文件，ZIP SHA 已核验；结果证据已重新下载。GitHub 保留原源码和历史文档。
+- 历史 v8 ZIP 曾恢复 32 个运行文件；当前 r4 源码 ZIP 为 55 文件，身份见 `deployment_evidence/resume-r4-package.json`。不要用旧 v8 包覆盖 r4。GitHub 保留完整源码、历史文档与已回读证据。
 - 仍采用平台正常批处理和私有网盘流程。SSH 尚未连通；已受安全策略限制的 Jupyter 入口不得通过其他路径绕过。
 - 结果和权重保存确认后，显式释放不用的实例；脚本结束不代表平台自动停止计费。
 
-最新已确认远端 main：`d3f2a1d1436e77190e9a44c39e0261e60288977e`，tree `d8c313d7e0e6b0d04b203934242be08cc648afdb`。r4 新代码与本次更正文档尚待下一次提交。
+已核验的 r4 代码与观察阻断检查点为 `bf6e94a4b955135cbd78ac4714ed9363f1c71f25`，tree `47d8a4c8b7df0252953d06b2466f613e151ffee1`。这是编辑前已核验的 Git 记录，接手时另查远端 main；不能用 Git 更新时间替代云端运行证据。
 
-部署身份见 [deployments/modelscope_v8.json](deployments/modelscope_v8.json)，完整接手步骤见 [HANDOFF.md](HANDOFF.md)。
+当前 r4 部署身份见 [resume-r4-package.json](deployment_evidence/resume-r4-package.json)；历史 v8 见 [modelscope_v8.json](deployments/modelscope_v8.json)。完整接手步骤见 [HANDOFF.md](HANDOFF.md)。
 

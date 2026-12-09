@@ -1,0 +1,34 @@
+{
+  "updated_at_utc": "2026-12-09T16:07:36.685186+00:00",
+  "scope": "local_continuation_tools_only",
+  "remote_commands_executed": false,
+  "new_cloud_predictions_verified": 0,
+  "last_cloud_status_at_utc": "2026-12-09T14:19:42.600368+00:00",
+  "last_cloud_status": {
+    "state": "running",
+    "stage": "film_tail_library",
+    "run_id": "r4"
+  },
+  "current_cloud_state": "unknown",
+  "deployed_r4_package_modified": false,
+  "deployed_r4_package_sha256": "1d74d31134157b58e1149ea5e570b9ac24d6e59f2ce9dce29290e014bf8d7d7d",
+  "local_validation": {
+    "collector": {
+      "tests_passed": 3,
+      "observed_by": "root",
+      "scope": "raw bytes, private-file exclusion, input/output protection, symlink rejection"
+    },
+    "window_audit": {
+      "targeted_tests_passed": 3,
+      "reported_by": "audit_result_verification",
+      "scope": "recovery/control accounting with raw window evidence, missing overlapping windows, empty selection"
+    },
+    "fixtures_are_model_results": false
+  },
+  "source_sha256": {
+    "scripts/collect_run_evidence.py": "57ac8971b18512d90bcc28ca9f7d177c343d8c54b1d6bca7d2538a73c0106ecf",
+    "tests/test_collect_run_evidence.py": "23c4d51d141f660a9401cbcf02abca28f0ee5af041846d3becdee69b13180a8b",
+    "scripts/summarize_expanded_results.py": "c62ed80cedbe615e4b419aaff3785f7d6eacbcf8a1c9f7b28efcde624cb95954",
+    "tests/test_expanded_summary.py": "aa6013088dfe73d1f91e0612ee9d3afb8a694be011cb843205b04f397687b98d"
+  }
+}

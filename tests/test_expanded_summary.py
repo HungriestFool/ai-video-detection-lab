@@ -57,18 +57,26 @@ class SummaryTests(unittest.TestCase):
             sample_path = folder / ("samples.jsonl" if style == "defaker" else "clips.jsonl")
             report_path = folder / ("summary.json" if style == "defaker" else "aggregate.json")
             write_jsonl(selected_path, self.manifest[:2])
-            (folder / "run.json").write_text(json.dumps({"manifest_sha256": summary.digest(self.mp), "baseline_predictions_sha256": summary.digest(self.pp), "threshold": 0.5}))
-            checked = []
+            (folder / "run.json").write_text(json.dumps({"manifest_sha256": summary.digest(self.mp), "baseline_predictions_sha256": summary.digest(self.pp), "threshold": 0.5,
+                                                       "window_frames": 4, "window_size": 8, "stride": 2 if style == "defaker" else 4}))
+            checked, windows = [], []
             for m in self.manifest[:2]:
                 row = {"sample_id": m["sample_id"], "dataset": m["dataset"], "true_label": m["label"], "score_fake": 0.9,
                        "pred_label": 1, "threshold": 0.5, "coverage_complete": True, "error": None, "latency_s": 5.0}
                 if style == "defaker":
                     row.update(coverage={"total_frames": 4, "covered_frames": 4, "complete": True, "uncovered_intervals_half_open": []},
-                               decode={"decode_complete": True, "decoded_frames": 4}, window_errors=0)
+                               decode={"decode_complete": True, "decoded_frames": 4}, window_count=1, window_errors=0)
                 else:
                     row.update(total_original_frames=4, scored_frame_indices=[0, 1, 2, 3], planned_windows=1, valid_windows=1,
-                               all_original_frames_scored=True, all_windows_succeeded=True)
+                               all_original_frames_scored=True, all_windows_succeeded=True, attempted_windows=1, failed_windows=0)
                 checked.append(row)
+                windows.append({"sample_id": m["sample_id"], "source_sample_id": m["sample_id"],
+                                "dataset": m["dataset"], "true_label": m["label"], "window_index": 0,
+                                "frame_indices": [0, 1, 2, 3], "source_total_frames": 4, "total_original_frames": 4,
+                                "frame_interval_half_open": [0, 4], "score_fake": 0.9, "pred_label": 1, "error": None,
+                                "diagnostics": {"sampled_frame_indices": [0, 1, 2, 3]},
+                                "video_metadata": {"selected_frame_indices": [0, 1, 2, 3]}})
+            windows_path = folder / "windows.jsonl"; write_jsonl(windows_path, windows)
             write_jsonl(sample_path, checked)
             claim = ({"status": "complete", "selected_samples": 2, "returned_samples": 2, "valid_full_coverage_samples": 2,
                       "false_negatives_completed": 1, "false_negatives_recovered": 1, "true_negative_controls_completed": 1, "controls_new_false_positives": 1}
@@ -82,6 +90,25 @@ class SummaryTests(unittest.TestCase):
             self.assertEqual(mixed["n_recovered_false_negatives"], 1)
             self.assertEqual(mixed["n_harmed_true_negative_controls"], 1)
             self.assertEqual(baseline["outcomes"], original_outcomes)
+            # Keep all per-video claims untouched while altering raw evidence.
+            for fault in ("missing_file", "missing_tail", "wrong_input", "wrong_max", "window_error", "duplicate"):
+                with self.subTest(style=style, fault=fault):
+                    mutated = copy.deepcopy(windows)
+                    if fault == "missing_file":
+                        windows_path.unlink()
+                    else:
+                        if fault == "missing_tail": mutated[1]["frame_indices"] = [0, 1, 2]
+                        if fault == "wrong_input": mutated[1]["diagnostics"]["sampled_frame_indices"] = [0, 1]; mutated[1]["video_metadata"]["selected_frame_indices"] = [0, 1]
+                        if fault == "wrong_max": mutated[1]["score_fake"] = 0.6
+                        if fault == "window_error": mutated[1]["error"] = "synthetic window failure"
+                        if fault == "duplicate": mutated.append(copy.deepcopy(mutated[1]))
+                        write_jsonl(windows_path, mutated)
+                    rejected = summary.audit_recheck("model", report_path, self.manifest, baseline, summary.digest(self.mp), 0.5)
+                    self.assertNotEqual(rejected["status"], "independently_verified")
+                    if "metrics" in rejected:
+                        mixed_rejected = next(r for r in rejected["metrics"] if r["dataset"] == "mixed")
+                        self.assertEqual(mixed_rejected["n_recovered_false_negatives"], 0)
+                    write_jsonl(windows_path, windows)
             checked[0]["coverage_complete"] = False; write_jsonl(sample_path, checked)
             partial = summary.audit_recheck("model", report_path, self.manifest, baseline, summary.digest(self.mp), 0.5)
             self.assertEqual(partial["status"], "partial_or_inconsistent")
@@ -90,6 +117,49 @@ class SummaryTests(unittest.TestCase):
             sample_path.unlink()
             only = summary.audit_recheck("model", report_path, self.manifest, baseline, summary.digest(self.mp), 0.5)
             self.assertEqual(only["status"], "summary_only_not_independently_verified")
+
+    def test_missing_overlapping_window_rejected_despite_full_union(self):
+        for defaker in (True, False):
+            total, size, stride = (8, 4, 2) if defaker else (16, 8, 4)
+            run = {"window_frames": size, "window_size": size, "stride": stride}
+            item = self.manifest[1]
+            rows = []
+            for number, (start, end) in enumerate(summary.recorded_window_plan(total, run, defaker)):
+                frames = list(range(start, end))
+                rows.append({"window_index": number, "frame_indices": frames, "source_total_frames": total,
+                             "total_original_frames": total, "dataset": item["dataset"], "true_label": item["label"],
+                             "score_fake": 0.9, "pred_label": 1, "error": None, "frame_interval_half_open": [start, end],
+                             "diagnostics": {"sampled_frame_indices": frames}, "video_metadata": {"selected_frame_indices": frames}})
+            aggregate = {"coverage": {"total_frames": total}, "total_original_frames": total, "score_fake": 0.9,
+                         "window_count": 3, "window_errors": 0, "planned_windows": 3, "attempted_windows": 3,
+                         "valid_windows": 3, "failed_windows": 0}
+            accepted = summary.audit_recorded_windows(rows, aggregate, item, run, defaker, 0.5)
+            self.assertTrue(accepted["coverage_complete"])
+            rows.pop(1)
+            self.assertEqual({i for row in rows for i in row["frame_indices"]}, set(range(total)))
+            rejected = summary.audit_recorded_windows(rows, aggregate, item, run, defaker, 0.5)
+            self.assertFalse(rejected["coverage_complete"])
+            self.assertEqual(rejected["recomputed_covered_frames"], total)
+
+    def test_empty_selection_and_windows_are_legitimate(self):
+        rows = copy.deepcopy(self.predictions); rows[1].update(score_fake=0.9, pred_label=1)
+        write_jsonl(self.pp, rows)
+        baseline, _ = self.audit()
+        for style in ("defaker", "native"):
+            folder = self.root / ("empty-" + style); folder.mkdir()
+            for filename in ("selected_manifest.jsonl" if style == "defaker" else "selected-manifest.jsonl",
+                             "samples.jsonl" if style == "defaker" else "clips.jsonl", "windows.jsonl"):
+                (folder / filename).touch()
+            (folder / "run.json").write_text(json.dumps({"manifest_sha256": summary.digest(self.mp), "baseline_predictions_sha256": summary.digest(self.pp), "threshold": 0.5}))
+            names = (["selected_samples", "returned_samples", "valid_full_coverage_samples", "false_negatives_completed",
+                      "false_negatives_recovered", "true_negative_controls_completed", "controls_new_false_positives"] if style == "defaker" else
+                     ["selected_clips", "completed_clips", "fully_rechecked_false_negatives", "recovered_false_negatives",
+                      "fully_rechecked_real_controls", "new_false_alarms_on_paired_controls"])
+            report = folder / ("summary.json" if style == "defaker" else "aggregate.json")
+            report.write_text(json.dumps({"status": "complete", **dict.fromkeys(names, 0)}))
+            result = summary.audit_recheck("model", report, self.manifest, baseline, summary.digest(self.mp), 0.5)
+            self.assertEqual(result["status"], "independently_verified")
+            self.assertEqual(result["window_input_audit"]["parsed_rows"], 0)
 
     def test_retained_video_and_prediction_changes_are_visible(self):
         baseline, originals = self.audit()

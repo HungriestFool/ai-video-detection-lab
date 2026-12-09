@@ -2,8 +2,9 @@
 """Offline audit of downloaded expanded baselines and separate frame-coverage rechecks.
 
 No inference, media decoding or networking. Reuses evaluate.py for normalization,
-confusion counts and denominators. Adjacent recheck run/selection/sample files are
-required for independent recovery/harm verification; a summary alone is a claim.
+confusion counts and denominators. Adjacent run/selection/sample/window logs are
+required for recovery/harm verification. Recorded window inputs and scores are
+audited independently of their aggregates; GPU tensors are not inspected.
 """
 from __future__ import annotations
 
@@ -151,6 +152,8 @@ def full_coverage_valid(row):
         return False
     if "coverage" in row:  # Defaker compact interval representation.
         coverage, decode = row["coverage"], row.get("decode", {})
+        if not isinstance(coverage, dict) or not isinstance(decode, dict):
+            return False
         total = coverage.get("total_frames")
         return (type(total) is int and total > 0 and coverage.get("covered_frames") == total and
                 coverage.get("complete") is True and coverage.get("uncovered_intervals_half_open") == [] and
@@ -158,8 +161,105 @@ def full_coverage_valid(row):
     total, indices = row.get("total_original_frames"), row.get("scored_frame_indices")
     return (type(total) is int and total > 0 and isinstance(indices, list) and len(indices) == total and
             all(type(v) is int and v == i for i, v in enumerate(indices)) and
-            row.get("planned_windows", 0) > 0 and row.get("valid_windows") == row["planned_windows"] and
+            type(row.get("planned_windows")) is int and row["planned_windows"] > 0 and row.get("valid_windows") == row["planned_windows"] and
             row.get("all_original_frames_scored") is True and row.get("all_windows_succeeded") is True)
+
+
+def recorded_window_plan(total, run, defaker):
+    """Reconstruct the frozen runner's ranges; no source video or tensor is read."""
+    size = run.get("window_frames" if defaker else "window_size")
+    stride = run.get("stride")
+    if (type(total) is not int or total < 1 or type(size) is not int or
+            type(stride) is not int or not 1 <= stride <= size or
+            (not defaker and (size != 8 or stride not in (4, 8)))):
+        raise ValueError("Invalid/missing recorded window size, stride or source frame count")
+    if defaker:
+        starts = list(range(0, max(0, total - size + 1), stride))
+        if not starts:
+            starts = [0]
+        elif starts[-1] + size < total:
+            starts.append(starts[-1] + stride)
+    else:
+        tail = max(0, total - size)
+        starts = list(range(0, tail + 1, stride))
+        if starts[-1] != tail:
+            starts.append(tail)
+    return [(start, min(start + size, total)) for start in starts]
+
+
+def audit_recorded_windows(rows, aggregate, item, run, defaker, threshold):
+    """Recompute frame coverage and max score from raw successful window rows.
+
+    This proves consistency of the downloaded logs, not that their claimed input
+    tensors were processed by a GPU. Decoder completion remains a logged claim.
+    """
+    if not finite(threshold) or not 0 <= threshold <= 1:
+        return {"status": "invalid_window_evidence", "issues": [{"error": "Invalid run threshold"}],
+                "raw_window_rows": len(rows), "coverage_complete": False, "recomputed_max_score_fake": None}
+    coverage = aggregate.get("coverage")
+    total = (coverage.get("total_frames") if isinstance(coverage, dict) else None) if defaker else aggregate.get("total_original_frames")
+    issues, valid_ranges, scores = [], [], []
+    try:
+        plan = recorded_window_plan(total, run, defaker)
+    except ValueError as exc:
+        return {"status": "invalid_window_evidence", "issues": [{"error": str(exc)}],
+                "raw_window_rows": len(rows), "coverage_complete": False, "recomputed_max_score_fake": None}
+    indices = [row.get("window_index") for row in rows]
+    if indices != list(range(len(plan))) or any(type(i) is not int for i in indices):
+        issues.append({"error": "Missing, duplicate, unordered or extra window indices", "expected_windows": len(plan), "observed_indices": indices})
+    for ordinal, row in enumerate(rows):
+        reasons = []
+        number, frames = row.get("window_index"), row.get("frame_indices")
+        valid_number = type(number) is int and 0 <= number < len(plan)
+        if not valid_number:
+            reasons.append("invalid_window_index")
+        valid_frames = (isinstance(frames, list) and bool(frames) and
+                        all(type(i) is int and 0 <= i < total for i in frames) and
+                        all(b == a + 1 for a, b in zip(frames, frames[1:])))
+        if not valid_frames:
+            reasons.append("invalid_or_nonconsecutive_frame_indices")
+        elif not valid_number or (frames[0], frames[-1] + 1) != plan[number]:
+            reasons.append("frame_indices_differ_from_frozen_window_plan")
+        raw_total = row.get("source_total_frames" if defaker else "total_original_frames")
+        if type(raw_total) is not int or raw_total != total:
+            reasons.append("window_source_frame_count_disagrees")
+        if row.get("dataset") != item["dataset"] or type(row.get("true_label")) is not int or row["true_label"] != item["label"]:
+            reasons.append("window_truth_or_dataset_disagrees")
+        score, predicted = row.get("score_fake"), row.get("pred_label")
+        if (row.get("error") is not None or not finite(score) or not 0 <= score <= 1 or
+                type(predicted) is not int or predicted != int(score >= threshold)):
+            reasons.append("failed_or_invalid_window_prediction")
+        meta = row.get("diagnostics" if defaker else "video_metadata")
+        observed = meta.get("sampled_frame_indices" if defaker else "selected_frame_indices") if isinstance(meta, dict) else None
+        if observed != frames or observed is None:
+            reasons.append("adapter_recorded_input_indices_disagree_or_missing")
+        if defaker and valid_frames and row.get("frame_interval_half_open") != [frames[0], frames[-1] + 1]:
+            reasons.append("window_interval_disagrees_with_indices")
+        if reasons:
+            issues.append({"raw_row": ordinal, "window_index": number, "errors": reasons})
+        else:
+            valid_ranges.append((frames[0], frames[-1] + 1)); scores.append(score)
+    end, covered, gaps = 0, 0, []
+    for start, stop in sorted(valid_ranges):
+        if start > end:
+            gaps.append([end, start])
+        covered += max(0, stop - max(start, end)); end = max(end, stop)
+    if end < total:
+        gaps.append([end, total])
+    maximum = max(scores) if scores else None
+    if not scores or aggregate.get("score_fake") != maximum:
+        issues.append({"error": "Aggregate score differs from maximum raw valid window score", "recomputed": maximum})
+    count_fields = {"window_count": len(plan), "window_errors": 0} if defaker else {
+        "planned_windows": len(plan), "attempted_windows": len(rows), "valid_windows": len(plan), "failed_windows": 0}
+    for key, expected in count_fields.items():
+        if type(aggregate.get(key)) is not int or aggregate[key] != expected:
+            issues.append({"error": "Aggregate window count disagrees", "field": key, "expected": expected, "recorded": aggregate.get(key)})
+    complete = bool(not issues and covered == total and not gaps and len(scores) == len(plan))
+    return {"status": "recorded_windows_verified" if complete else "invalid_window_evidence", "issues": issues,
+            "source_total_frames": total, "raw_window_rows": len(rows), "expected_windows": len(plan),
+            "valid_window_rows": len(scores), "recomputed_covered_frames": covered,
+            "recomputed_uncovered_intervals_half_open": gaps, "coverage_complete": complete,
+            "recomputed_max_score_fake": maximum}
 
 
 def audit_recheck(name, summary_path, manifest, baseline, manifest_sha, threshold):
@@ -172,9 +272,10 @@ def audit_recheck(name, summary_path, manifest, baseline, manifest_sha, threshol
     selected_path = summary_path.parent / ("selected_manifest.jsonl" if defaker else "selected-manifest.jsonl")
     samples_path = summary_path.parent / ("samples.jsonl" if defaker else "clips.jsonl")
     run_path = summary_path.parent / "run.json"
+    windows_path = summary_path.parent / "windows.jsonl"
     result.update(source_summary_sha256=digest(summary_path), source_summary_status=summary.get("status"),
                   source_claims={k: v for k, v in summary.items() if type(v) in (int, float, bool) or v is None})
-    missing_files = [p.name for p in (selected_path, samples_path, run_path) if not p.is_file()]
+    missing_files = [p.name for p in (selected_path, samples_path, run_path, windows_path) if not p.is_file()]
     if missing_files:
         return {**result, "status": "summary_only_not_independently_verified", "missing_detail_files": missing_files}
     run = json.loads(run_path.read_text())
@@ -182,6 +283,14 @@ def audit_recheck(name, summary_path, manifest, baseline, manifest_sha, threshol
         return {**result, "status": "rejected_provenance", "error": "Recheck source manifest/baseline SHA does not match these downloaded inputs"}
     selected, selection_errors = read_input(selected_path)
     returned, parse_errors = read_input(samples_path)
+    window_rows, window_parse_errors = read_input(windows_path)
+    window_groups, invalid_window_ids = defaultdict(list), []
+    for number, row in enumerate(window_rows, 1):
+        sid = row.get("sample_id" if defaker else "source_sample_id")
+        if not isinstance(sid, str) or not sid:
+            invalid_window_ids.append(number)
+        else:
+            window_groups[sid].append(row)
     selected_groups, selected_invalid_ids = grouped_input(selected)
     returned_groups, returned_invalid_ids = grouped_input(returned)
     truth = evaluation.validate_manifest(manifest)
@@ -207,7 +316,9 @@ def audit_recheck(name, summary_path, manifest, baseline, manifest_sha, threshol
         after = returned_groups.get(sid, [])
         normalized = evaluation.normalize_prediction(after[0], item, threshold) if len(after) == 1 else None
         error = "missing" if not after else "duplicate" if len(after) > 1 else None
-        valid = len(after) == 1 and normalized["status"] == "ok" and full_coverage_valid(after[0])
+        window_audit = audit_recorded_windows(window_groups.get(sid, []), after[0], item, run, defaker, run.get("threshold", threshold)) if len(after) == 1 else None
+        valid = (len(after) == 1 and normalized["status"] == "ok" and full_coverage_valid(after[0]) and
+                 window_audit["coverage_complete"])
         if len(after) == 1 and valid:
             score, pred = normalized["score_fake"], normalized["pred_label"]
             declared = after[0].get("threshold", run.get("threshold", threshold))
@@ -224,8 +335,10 @@ def audit_recheck(name, summary_path, manifest, baseline, manifest_sha, threshol
                        "baseline_pred_label": before["pred_label"], "status": "ok" if valid else error,
                        "recheck_pred_label": normalized["pred_label"] if valid else None,
                        "score_fake": normalized["score_fake"] if valid else None,
-                       "latency_s": after[0].get("latency_s") if len(after) == 1 else None})
+                       "latency_s": after[0].get("latency_s") if len(after) == 1 else None,
+                       "recorded_window_audit": window_audit})
     unexpected = sorted(set(returned_groups) - set(selected_groups))
+    unexpected_window_ids = sorted(set(window_groups) - set(selected_groups))
     metrics = []
     for ds in sorted({r["dataset"] for r in manifest}):
         all_fn = {r["sample_id"] for r in baseline["outcomes"] if r["dataset"] == ds and r["status"] == "ok" and (r["true_label"], r["pred_label"]) == (1, 0)}
@@ -260,13 +373,15 @@ def audit_recheck(name, summary_path, manifest, baseline, manifest_sha, threshol
                         "recovered_false_negatives": total("n_recovered_false_negatives"), "fully_rechecked_real_controls": total("n_completed_real_controls"),
                         "new_false_alarms_on_paired_controls": total("n_harmed_true_negative_controls")})
     disagreements = {key: {"source_summary": summary.get(key), "recomputed": value} for key, value in expected_claims.items() if summary.get(key) != value}
-    issues = bool(summary.get("status") != "complete" or selection_issues or parse_errors or returned_invalid_ids or unexpected or disagreements or any(r["status"] != "ok" for r in checks) or any(r["baseline_false_negative_ids_not_selected"] for r in metrics))
+    issues = bool(summary.get("status") != "complete" or selection_issues or parse_errors or returned_invalid_ids or unexpected or disagreements or window_parse_errors or invalid_window_ids or unexpected_window_ids or any(r["status"] != "ok" for r in checks) or any(r["baseline_false_negative_ids_not_selected"] for r in metrics))
     result.update(status="partial_or_inconsistent" if issues else "independently_verified", metrics=metrics, sample_audit=checks,
                   selection_errors=selection_issues, parse_errors=parse_errors, invalid_returned_id_rows=returned_invalid_ids,
                   duplicate_returned_sample_ids={sid: len(rs) for sid, rs in returned_groups.items() if len(rs) > 1},
                   unexpected_returned_sample_ids=unexpected, summary_count_disagreements=disagreements,
-                  detail_evidence=[{"file": p.name, "sha256": digest(p)} for p in (selected_path, samples_path, run_path)],
-                  note="Original-frame coverage is checked against per-video recorded indices/counts. Window tensors are not re-executed or inspected; max over windows is an exploratory decision rule.")
+                  window_input_audit={"parsed_rows": len(window_rows), "parse_errors": window_parse_errors,
+                                      "invalid_source_id_rows": invalid_window_ids, "unexpected_source_sample_ids": unexpected_window_ids},
+                  detail_evidence=[{"file": p.name, "sha256": digest(p)} for p in (selected_path, samples_path, run_path, windows_path)],
+                  note="Frame coverage, frozen window plan and maximum score are recomputed from raw window logs and checked against per-video claims. This audits recorded evidence only: video decoding and actual GPU input tensors are not independently observed or re-executed; max over windows remains exploratory.")
     return result
 
 
