@@ -1,0 +1,285 @@
+{
+  "schema_version": 1,
+  "report_type": "deployment_smoke_check",
+  "submission_id": "20261209-ms-03",
+  "dataset": "genbuster-mini",
+  "model_id": "defakerone2-preview-video-only-8m",
+  "first10_started_at_utc": "2026-12-09T11:40:22.809652+00:00",
+  "first10_finished_at_utc": "2026-12-09T11:41:13.752955+00:00",
+  "first10_finished_at_asia_shanghai": "2026-12-09T19:41:13.752955+08:00",
+  "result": {
+    "n_expected": 10,
+    "n_predictions": 10,
+    "n_valid": 10,
+    "n_errors": 0,
+    "n_missing": 0,
+    "n_unexpected": 0,
+    "n_duplicate_prediction_ids": 0,
+    "n_duplicate_manifest_ids": 0,
+    "n_diagnostic_warnings": 0,
+    "n_label_matches": 10,
+    "n_label_mismatches": 0,
+    "n_real": 5,
+    "n_ai": 5,
+    "confusion_counts": {
+      "true_real_pred_real": 5,
+      "true_real_pred_ai": 0,
+      "true_ai_pred_real": 0,
+      "true_ai_pred_ai": 5
+    },
+    "threshold": 0.5,
+    "first10_exit_code": 0,
+    "publish_exit_code": 0
+  },
+  "latency": {
+    "n": 10,
+    "mean": 2.186756119411439,
+    "median": 2.1399952727369964,
+    "min": 2.0058996696025133,
+    "max": 2.7416162779554725,
+    "sum": 21.867561194114387,
+    "unit": "seconds",
+    "measurement": "Inference adapter latency_s as recorded; no independent timing rerun. Full first10 stage wall time is reported separately.",
+    "first10_stage_wall_seconds": 50.943303
+  },
+  "configuration": {
+    "device_name": "NVIDIA RTX A4000",
+    "settings": {
+      "model_id": "defakerone2-preview-video-only-8m",
+      "hf_repo": "qcf568/DefakerOne2",
+      "revision": "00111bb17f534a42fa66ccd07bb82390a0019174",
+      "subfolder": "preview",
+      "dtype": "bfloat16",
+      "device": "cuda:0",
+      "attn_implementation": "sdpa",
+      "fps": 2.0,
+      "min_frames": 4,
+      "max_frames": 32,
+      "num_frames": null,
+      "min_video_pixels": 4096,
+      "max_video_pixels": 8388608,
+      "threshold": 0.5,
+      "minimum_label_mass": 0.01,
+      "strict_output": false,
+      "seed": 20261209
+    },
+    "adapter_version": "defakerone2-video-only-v2",
+    "protocol": "video_only_uniform_whole_video_no_entropy_routing",
+    "score_method": "full_vocab_exact_label_variants_v1",
+    "packages": {
+      "torch": "2.6.0+cu124",
+      "torchvision": "0.21.0+cu124",
+      "transformers": "5.2.0",
+      "accelerate": "1.12.0",
+      "av": "16.0.1",
+      "numpy": "2.2.6"
+    },
+    "adapter_file_sha256": "3514e9cda747eb44daecd34b64e8bf954ed14ebd6211d720362e2f0ee6483897",
+    "manifest_sha256": "9abf03b9c73de9ea1b4d35f0cddaa0b712e6c369533e8b8c026d0377710725f4",
+    "run_key": "a53b075f06cf7bb146c0cf6f7464507a83671433bf45886162166b4d1ffd52ba"
+  },
+  "dataset_provenance": {
+    "source_revision": "58af00f022d8272f42de3be912e9a905bf6087d2",
+    "generator_counts": {
+      "real": 5,
+      "ltxvideo": 2,
+      "cogvideox": 1,
+      "hunyuanvideo": 1,
+      "easyanimate": 1
+    },
+    "source_group_basis": [
+      "opaque_filename_no_original_source_mapping"
+    ]
+  },
+  "weight_verification": {
+    "basis": "Recovered download and persistent-copy verification receipt; no weight re-hash in this audit",
+    "provider": "modelscope",
+    "reference_hf_repo": "qcf568/DefakerOne2",
+    "reference_hf_revision": "00111bb17f534a42fa66ccd07bb82390a0019174",
+    "modelscope_repo": "DanceText/DefakerOne2",
+    "modelscope_revision": "04557b12c4676fbeebded6fbbe1fd5173050ba50",
+    "modelscope_revision_scope": "preview/model.safetensors",
+    "n_verified_files": 9,
+    "total_size_bytes": 4446564964,
+    "primary_weight_size_bytes": 4426558864,
+    "primary_weight_sha256": "1e89b8add074c082746481b080cfd079ff801b826e2397bf96ed6ed0b3ac3b7c",
+    "verified_at_utc": "2026-12-09T11:38:55.564228+00:00",
+    "persistent_copy_verified_at_utc": "2026-12-09T11:40:22.625725+00:00",
+    "adapter_local_revision_verified": false,
+    "note": "Adapter local_revision_verified remains false; the separate receipt verifies nine local files against the pinned reference catalog."
+  },
+  "validation_checks": {
+    "unique_ids_and_exact_manifest_coverage": true,
+    "ground_truth_taken_from_locked_manifest": true,
+    "prediction_true_label_matches_manifest": true,
+    "score_finite_in_unit_interval": true,
+    "pred_label_matches_score_threshold": true,
+    "latency_finite_and_positive": true,
+    "consistent_prediction_provenance": true,
+    "manifest_hash_matches_status_and_predictions": true,
+    "receipt_file_hashes_match_reference": true,
+    "config_and_template_hashes_match_prediction_provenance": true
+  },
+  "samples": [
+    {
+      "sample_id": "genbuster-mini:945bbc2a215c762a9e83",
+      "generator": "real",
+      "video_sha256": "92d1d5b3a7ac2793949c82c061f8aa5d5d5c90fad8ec5c1e73ce8106456f48c3",
+      "size_bytes": 219439,
+      "true_label": 0,
+      "pred_label": 0,
+      "score_fake": 6.145952593052191e-06,
+      "latency_s": 2.7416162779554725,
+      "sampled_frames": 10,
+      "error": null
+    },
+    {
+      "sample_id": "genbuster-mini:aee307123153db08a7a7",
+      "generator": "real",
+      "video_sha256": "974d9516f910bbe413119b970315620bd787142d4fbe5c8b73bd6273b1d5fd13",
+      "size_bytes": 622925,
+      "true_label": 0,
+      "pred_label": 0,
+      "score_fake": 6.145975676070098e-06,
+      "latency_s": 2.14038282353431,
+      "sampled_frames": 10,
+      "error": null
+    },
+    {
+      "sample_id": "genbuster-mini:56bd50cee629300cc144",
+      "generator": "real",
+      "video_sha256": "8acc77713fe94af77fd507994b335405ed6ba9148fedf125ba6d212e46c01583",
+      "size_bytes": 302979,
+      "true_label": 0,
+      "pred_label": 0,
+      "score_fake": 7.486182803859896e-05,
+      "latency_s": 2.0431213658303022,
+      "sampled_frames": 10,
+      "error": null
+    },
+    {
+      "sample_id": "genbuster-mini:85beacd7df901e39a03a",
+      "generator": "real",
+      "video_sha256": "28e0d32491e76b7cb35481003eaa16056911e9a6c84bcdc83afd5eb474ccdb22",
+      "size_bytes": 761604,
+      "true_label": 0,
+      "pred_label": 0,
+      "score_fake": 4.224237652262939e-06,
+      "latency_s": 2.139607721939683,
+      "sampled_frames": 10,
+      "error": null
+    },
+    {
+      "sample_id": "genbuster-mini:e872208f259b3155f692",
+      "generator": "real",
+      "video_sha256": "459b5685de6294442873642dd9514948786c4f14f13c4fea2b269042c82e5ba7",
+      "size_bytes": 300103,
+      "true_label": 0,
+      "pred_label": 0,
+      "score_fake": 5.829987902428633e-05,
+      "latency_s": 2.073409260250628,
+      "sampled_frames": 10,
+      "error": null
+    },
+    {
+      "sample_id": "genbuster-mini:54c0c36e57a86c14e60f",
+      "generator": "ltxvideo",
+      "video_sha256": "c91812cc53115264e06e847e4cc0a510bcbcd75feb21993d3efb942c7cd4648b",
+      "size_bytes": 234651,
+      "true_label": 1,
+      "pred_label": 1,
+      "score_fake": 0.9994470944128125,
+      "latency_s": 2.1453280802816153,
+      "sampled_frames": 10,
+      "error": null
+    },
+    {
+      "sample_id": "genbuster-mini:d9d9cc3622c33424d497",
+      "generator": "cogvideox",
+      "video_sha256": "34ff213cd725a1a0d748c46a224358cc47378c83dc5261ab6ecd91a6080cb2e5",
+      "size_bytes": 1366325,
+      "true_label": 1,
+      "pred_label": 1,
+      "score_fake": 0.9999989319519832,
+      "latency_s": 2.2019844502210617,
+      "sampled_frames": 10,
+      "error": null
+    },
+    {
+      "sample_id": "genbuster-mini:7462bcd63d42477f3811",
+      "generator": "hunyuanvideo",
+      "video_sha256": "ef67a213a46f65b1d0d70d3cc1c89bf2d46db4e3a4e82d7378cbe8596392f903",
+      "size_bytes": 306813,
+      "true_label": 1,
+      "pred_label": 1,
+      "score_fake": 0.9999977386739877,
+      "latency_s": 2.0058996696025133,
+      "sampled_frames": 10,
+      "error": null
+    },
+    {
+      "sample_id": "genbuster-mini:ccfe788e1afa1dbcfb42",
+      "generator": "easyanimate",
+      "video_sha256": "62fc9fcb1512927ae7c83ae36d15f7ae6ae40b762d670f10f09b18a892ab2496",
+      "size_bytes": 784212,
+      "true_label": 1,
+      "pred_label": 1,
+      "score_fake": 0.9999545868113104,
+      "latency_s": 2.1274849930778146,
+      "sampled_frames": 10,
+      "error": null
+    },
+    {
+      "sample_id": "genbuster-mini:976b66cd09f5dfc41fa3",
+      "generator": "ltxvideo",
+      "video_sha256": "d1152b0e55c7523985f5eaf70a4c9afa5d352566316ef8e7457ec84885d1ead6",
+      "size_bytes": 1729932,
+      "true_label": 1,
+      "pred_label": 1,
+      "score_fake": 0.999999761651206,
+      "latency_s": 2.2487265514209867,
+      "sampled_frames": 10,
+      "error": null
+    }
+  ],
+  "evidence": [
+    {
+      "file": "status.json",
+      "size_bytes": 785,
+      "sha256": "ffe9f2764189ada3905eb9ecc34434902c34974c8b0d2d106b2712761687db82"
+    },
+    {
+      "file": "weight-receipt.json",
+      "size_bytes": 5275,
+      "sha256": "74b53860ff6350ed7b7cf54f76ce07a955197dcca5ad49b3515ca93f4002126d"
+    },
+    {
+      "file": "first10-status.json",
+      "size_bytes": 1669,
+      "sha256": "ba66ff476f63a66a131a6bec1b1e91bc624a9158009dc266bbafe8e9b0b22496"
+    },
+    {
+      "file": "first10-defakerone2.jsonl",
+      "size_bytes": 25993,
+      "sha256": "613a53cb7a7b8b0569aaadcaf84749125b078d895df7b0b96e047bf6a522fc3a"
+    },
+    {
+      "file": "first10-manifest.jsonl",
+      "size_bytes": 8746,
+      "sha256": "9abf03b9c73de9ea1b4d35f0cddaa0b712e6c369533e8b8c026d0377710725f4"
+    },
+    {
+      "file": "job.log",
+      "size_bytes": 69327,
+      "sha256": "4e005063b48fa913ce34efcc06b11a9cf2929a966382e62e62baf9c48fb135f9"
+    }
+  ],
+  "limitations": [
+    "This is a fixed 10-video deployment smoke check, not an estimate of general accuracy or a model ranking.",
+    "Only GenBuster-mini and DefakerOne2 are covered; no conclusion is drawn about ViF, FilmBench, Native-Scale or the later comparison job.",
+    "The 8M-pixel video-only configuration is not a reproduction of the full multimodal or entropy-routing paper protocol.",
+    "Original-source grouping and overlap with model training data have not been audited; GenBuster manifest records opaque filenames without original-source mapping.",
+    "score_fake is an adapter label score and has not been probability calibrated.",
+    "This audit reads recovered manifests, predictions, logs and verification receipts. It does not re-download or re-hash the original videos or multi-gigabyte weights."
+  ]
+}
