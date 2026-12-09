@@ -1,0 +1,1022 @@
+{
+  "catalog_sha256": "e2b1dd25e4e427cc57e0e70840db96ffdd0d9ee62fa7ec90dd541758459540af",
+  "completed": [
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.025853673927485943,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:69a990276224aa05659d",
+      "sha256": "e8967a42314b841c2cdf49a072df5f9dee5eb0884d73d5d3d64042fb8d3ecb20",
+      "size_bytes": 191542,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.02554833609610796,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:bc333587e841ec4e2fa2",
+      "sha256": "45169abb8987a9eef914e6bb2cca601963c790be28177ddea0f9d3e1ab39ed95",
+      "size_bytes": 353725,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.0866689276881516,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:16b65dd07edd62b9a35a",
+      "sha256": "9ddc1fc4cc2a644e229e2b5ca10459bf53f1e8e5ab5f15aed2b6ec751084b8a5",
+      "size_bytes": 251397,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.09682073909789324,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:33c25a25e6fa073f3122",
+      "sha256": "0b1190c70f3a9c0d2f75639ddcc02819cd469201af628ca445e24852b5da97e2",
+      "size_bytes": 1150308,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.07582420809194446,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:905d03789b691077bec0",
+      "sha256": "3b8fc7896a273a625e8b33e391d30bec6230814016522c0f5eda2bb354413de2",
+      "size_bytes": 679691,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.07544654421508312,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:1c1d2f5e2cff2a205bb3",
+      "sha256": "a3ec9f4e775243bcb7ddb0b7d88052878d8bec0104528d9b1d761ea236393a8d",
+      "size_bytes": 455500,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.0246019521728158,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:2c3c64472b4765684405",
+      "sha256": "6fa0c073e49d552551713cb2faf325794e54a9e5f02c7b9ea5b58a2a6c20ac4c",
+      "size_bytes": 523358,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.04497514292597771,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:d9f88d063ec6c5e41a4e",
+      "sha256": "b8dbf7d602ffd1d0fb2c4070bcc27bf9f715fd69f6d5b49f339944136183381b",
+      "size_bytes": 605728,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.05649821599945426,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:57cbc7ef92d51c38c03d",
+      "sha256": "02cff14a75f1d539e7e488bb74e0771a0ab8fc341902dd07f78bcf2c5f1fb788",
+      "size_bytes": 728190,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.08417429402470589,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:497745ccb975572e95e4",
+      "sha256": "88c83cdec575490a50b05c07e5dd9e4c4885f21e4fa2e73ec94ccf4866e2fb86",
+      "size_bytes": 1697261,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.024855116847902536,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:6827011de09bea5012da",
+      "sha256": "22af044d8d31c7bb910b62e1349df91389e959cf1915a100e23488f03ac1c039",
+      "size_bytes": 440139,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.11127993324771523,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:499f46417d5791efe4cb",
+      "sha256": "8de701813343b37f8516060899d528f2290128d3cc155f72fe6a9c9322920fac",
+      "size_bytes": 162950,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.03490351606160402,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:90b20d57bbf178972481",
+      "sha256": "b0ba50fae85f0d716a402332aeb5d959b1ab25b6c923e6f79549b3b5a2847550",
+      "size_bytes": 1043178,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.08692889893427491,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:66e2f847ed09dd26e8a3",
+      "sha256": "96cdbd50ef9401a59aac805b9817d36290168abc829ba6b94e1c8b1770084612",
+      "size_bytes": 925512,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.023341661784797907,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:4b9573c2b854e6737857",
+      "sha256": "933b354d38be9d89c5671b60c6e73872a3f5339e76634ccef937d98275eb4d48",
+      "size_bytes": 360076,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.05359705211594701,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:e11585a2ef212cd48e1f",
+      "sha256": "6167735dbea0fb55d607e2c84890d6070f729aaf2f4a403d5b8499e82d60fffd",
+      "size_bytes": 667844,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.01815232401713729,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:1300da162d485a5643a6",
+      "sha256": "1d112f76055c1819997aaedc197558243ee193b43746b49e6e0d8aa1cfd49bd4",
+      "size_bytes": 299259,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.012684889603406191,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:87270285fdac81eb6592",
+      "sha256": "09a941459c8861b6c1085c2e20eb6b021d7f693deb00a4e72e86ea2bb9316fd3",
+      "size_bytes": 329471,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.03194161504507065,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:9386d217b2999263ff67",
+      "sha256": "1c28314a777ec40fb0f228172541d9cbcbbf9f17504ab7cdbd7552b4672c488c",
+      "size_bytes": 505864,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.04227582411840558,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:3e8ccce4fc29ab932637",
+      "sha256": "7917dea2a1cc862c8e6e4ed457c3a9deae76e13f3ae0f3c6b526d4fc9b4a5862",
+      "size_bytes": 767641,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.032133074942976236,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:26d08686c053ad987ed9",
+      "sha256": "b40e145d9fc491fc98483267ea98b223ead2daadd5e924cbde456b5218721320",
+      "size_bytes": 1091217,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.05729779368266463,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:01571f0a889739d72348",
+      "sha256": "81d90c45100c8014dd42e5b4ae25bed242cd2ebbce299048d47ca54d70c0e75e",
+      "size_bytes": 556673,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.05178480222821236,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:4ce6e8eae5d567890fa9",
+      "sha256": "469b7f694711479fd65d4dab45aba3cd64160ecb8e5854a24c713173c600cffd",
+      "size_bytes": 1259791,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.04400024516507983,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:3635ec2c7e4334193780",
+      "sha256": "aee4e9ebbdfd852a5f2e5fc8562b65c9c9db027ae51ce6175725db533a69cbb4",
+      "size_bytes": 926475,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.05312040215358138,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:5a9226fab47d8fc55732",
+      "sha256": "cc4b05a8a7e526cf5a5dee4f122a1825ba9ba6a962fcf3fa28e5587939fa3422",
+      "size_bytes": 881732,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.010789840016514063,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:31f050d760197c281379",
+      "sha256": "ea973e7039c5f8af195a8acf2e75cb4a6432fdd3e24c396c06a65907020ce9fa",
+      "size_bytes": 267511,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.04955038009211421,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:66ae3fb85c50ad5ab558",
+      "sha256": "485d7e5795a460423f13ca87ebcbb6a35f9d3e7cbf0cf3b0b1c2cc16a6a83c48",
+      "size_bytes": 878685,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.04619931988418102,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:cc5d8f0a5b8cebed0f7d",
+      "sha256": "56c4609eb84dec8972158523a5b060c8e41ad041e250e6d8ebb02e7a29a3a617",
+      "size_bytes": 1005831,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.038034917786717415,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:024386e00666b8b8a52e",
+      "sha256": "674b2bb97614d4e4cf05d0813a48a734e0977bee97ea2b792aad6c56b45cf339",
+      "size_bytes": 511274,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.040364556945860386,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:10b41330246e93f8af2c",
+      "sha256": "d0f80f88c9bcbf1264498f0d940d2aa93dea34468a0551ee2840002ab0c40d3f",
+      "size_bytes": 656765,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.014976418111473322,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:8a93e308257b6b2bbdd9",
+      "sha256": "a669e6d70afb4832abe8dddb4d76d179ccd1eb63ab1f392ae670cb8fa8fd4a36",
+      "size_bytes": 92397,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.03199116699397564,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:88bebbed6413a23916bd",
+      "sha256": "dd9ad88163fc7e89caa0f49ced04c5ed5a1e4ea95e0cb9cdceaeb64bb70b5f71",
+      "size_bytes": 108573,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.01931715989485383,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:53171a6431016f2f2e4f",
+      "sha256": "ee02f871480858f05ea4c4dd61b9a5215f337bdd86b4f55a79800028e2e22d1d",
+      "size_bytes": 161185,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.06005089869722724,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:58430b189c47a5faac33",
+      "sha256": "1dc6ba690d2ac0a344c2f9eecad9e5aefed7d621bd2a6e3dbe4ec4a6fdd0640f",
+      "size_bytes": 1352930,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.030208623968064785,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:30313f0a79dbfa237ecd",
+      "sha256": "d7d2392221451c6dd7980d80de26ec8875c8e3255f749968ad4b148b5a642a5a",
+      "size_bytes": 705727,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.05925359297543764,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:0f42e6b967016fa4d547",
+      "sha256": "3f3865f718a285809379e1f414defd03aeff351e069f1c7690fbcc94b9f4e8bf",
+      "size_bytes": 1926443,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.02882979204878211,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:d092e7edc5bfef772d88",
+      "sha256": "8e1df91b6feeb8684c73be5016899d25f067877dd70d0a2e3bb6d600c113ee34",
+      "size_bytes": 453763,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.01989040384069085,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:a02267e6ca66bd3d43a4",
+      "sha256": "43c139bb295a94d92edb4d7ea8f52b7cecb5fbbe60be101dd072d7eb1a18a100",
+      "size_bytes": 175966,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.03940217196941376,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:09c3aebd529d00d01773",
+      "sha256": "304703528d015b23b93dd0091722480f49756ea779d82da680e6cce84cbe3afa",
+      "size_bytes": 1113061,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.02027580514550209,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:3016e3b00e765fa3bf43",
+      "sha256": "6afad9bb2defc20143aac8a4d9324e1a0c8f1afa7f9309287c61ad25c8e64735",
+      "size_bytes": 361022,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.01828381698578596,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:063d62631d6fb35e85eb",
+      "sha256": "1c47072d2a6efd8db7938d5f88c6337ffafeab4333714d4de363ba9101d1d0af",
+      "size_bytes": 228928,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.015815476421266794,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:adb723f1d74d774d7897",
+      "sha256": "022ceff9347eb3cdc46f31ce0a32f236e9404717b69bb3637df524aeb7e8bb7e",
+      "size_bytes": 457458,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.03382603218778968,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:355b11257aa612a12ff2",
+      "sha256": "c5ad96a6e06e5636703dfb5cda491a0450dd6a691b43fec54cfb110e04a12ac2",
+      "size_bytes": 1112488,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.02185771381482482,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:0159fe4e2cdf5b54546e",
+      "sha256": "922682f814b50588c42d61a3b770f4a81bbc2ae69c2cc2484b849adc20644399",
+      "size_bytes": 170469,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.009226192254573107,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:011a7228f3b1329111d9",
+      "sha256": "2b64ce8be0320aed6a54a0fa17b11763c86481ba45839f1acbe23b038bc7dc46",
+      "size_bytes": 224383,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.03375322790816426,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:ad9106c0f74958cf46fd",
+      "sha256": "9b7c27932c447ef91a3e41b58f519f0aec8b120756a11469a137b445fc0ebaff",
+      "size_bytes": 564269,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.16203116020187736,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:3e4bffcee0d7ade2b843",
+      "sha256": "8402b3160ce851fa1d435bd8f10653029dcae881a34ce0c0b40925a5ec5cb7ae",
+      "size_bytes": 782794,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.021622322034090757,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:c9696c7bd0429f433781",
+      "sha256": "8af6cf616d7344b0119993a49d626f1f5a2bdfb136c6e0cdd93aed3b4beadbd3",
+      "size_bytes": 330476,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.018235302064567804,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:4a7f751c2f97f6287d6f",
+      "sha256": "44cd80d48a8fda6091466e27aba61ab06ca2bbe0c6321d037bf0d98ee0fed7f9",
+      "size_bytes": 305620,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.3864565696567297,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:83926d593a1baae76a0e",
+      "sha256": "3b8365b77d112a46b7e564f31b4a0d4c237e7d6663f70aef7c4bd53f0351dc2e",
+      "size_bytes": 480543,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.1601373408921063,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:0f0e352c7e960f73b66a",
+      "sha256": "75c5f9f60b4484e88a5fd32f39fe1801ece2e7ea97b5e8cb3bd99b85c7ba5b18",
+      "size_bytes": 302025,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.013626203872263432,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:98861cc0ca5058ac3a39",
+      "sha256": "ca8cb9d39edc42825145381d71e918aa299d149218ced56cc7e0a7d98aaca24e",
+      "size_bytes": 355496,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.016693297307938337,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:184fdaaa40ae849624a6",
+      "sha256": "d1f1415725a132e51d2e0dab25330d71a0e2aeb9005d610d5956767f69b7f044",
+      "size_bytes": 313545,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.1762262089177966,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:d4a07e1eae20ee3bc95b",
+      "sha256": "f6f0573b4765bc13257307ce3c29fc7fc387c96fcf976d2301d6452e24da5171",
+      "size_bytes": 864152,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.007350794039666653,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:d32bae369124850ab76c",
+      "sha256": "9badc691ddce314f99b7ec5ec631aa93e4a7527242ac46f76bfc73b97cff01a5",
+      "size_bytes": 183913,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.035127353854477406,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:55cdba2e5818d0c7c482",
+      "sha256": "0ab85c23d241a82b11fc903428683a3f160d14745d2c1c4b63382e834c041541",
+      "size_bytes": 388031,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.023042044136673212,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:c508ef5a9c19a67950bf",
+      "sha256": "e4d8f4155a1ada9ab303d8f33eabb2204b75aa1e2b91a9c75e2b7bf8bcdfe654",
+      "size_bytes": 338923,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.021079231053590775,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:9906cda8876597f86ccd",
+      "sha256": "3ba1d4609101ffaff976ae4db533428d2fe16bc0b57ebbed36e1bdaf6d278c7a",
+      "size_bytes": 442391,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.08546396903693676,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:8478e0ff152e07f06a3b",
+      "sha256": "1b7453f752041bc0bfbc187675ab91829d6dee5bfcc4c571d8dbedfeb799c818",
+      "size_bytes": 451843,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.02031939011067152,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:148f82fb924352db46fb",
+      "sha256": "d10006d24a4e2c2a4934bdf839747707c7207bc160a08b7ca9a1fce6c5ab182a",
+      "size_bytes": 282113,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.020492423325777054,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:8bdd95738c857c2e772c",
+      "sha256": "e2f336504b2937a68f0fd23122c7693f65165d1a74409001e0eb0c02b2883540",
+      "size_bytes": 442603,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.03242503898218274,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:b76a02bbe2aef3f5caee",
+      "sha256": "2f2942eed919219300cc501f783c235072fe1a10d208d8aa6b22b3473b45a3db",
+      "size_bytes": 324506,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.02046630997210741,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:407b9f3cd6079d9c8a5f",
+      "sha256": "1f02a7501ffc1b2706051f10caa5f9003c6e58f4ee9a994e90b825f35cb776cf",
+      "size_bytes": 357317,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.030834997072815895,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:7268a41fd2c7884be71a",
+      "sha256": "4b3f1205906a54112185e3937511afbca569e3c0582921a33c69161487dda239",
+      "size_bytes": 339950,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.02223132411018014,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:f594738303bc93ecf950",
+      "sha256": "9b63f90d7741715c8e8632e9411b42c26d4d48cfd3bb00e9d7e194c24ddeec6f",
+      "size_bytes": 288404,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.01994279120117426,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:94497f1682378fa0e258",
+      "sha256": "63296d75cf1ec1dcf4a32bc22e44527d2816b4c72b41ce62a8cc89b9eee7e215",
+      "size_bytes": 220146,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.014973803889006376,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:8797b2f431d3a0c0b90d",
+      "sha256": "7782bf8b22e6ecf778e80f84a627afe0a5fa72b27586c8be098aa328c7866011",
+      "size_bytes": 259238,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.02497435174882412,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:b2c1e13c0fd847586df3",
+      "sha256": "c3fcfe0d041bcb12a6e6a1389f62d11bc9e468c51f35bec5ca5ffef12d6a7db6",
+      "size_bytes": 309989,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.025461246725171804,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:a1e12f6acdeb0c3105bc",
+      "sha256": "3f62309c52e8759a111c62116fe76add16c7099ba5ecb9b9132b30e02f256e74",
+      "size_bytes": 426968,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.015556488651782274,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:94665b82d385af164f7c",
+      "sha256": "5c3beaacd22678e33cc8e6d598b60c0c35cc58d4abc6506e8cb78f40f38a78cd",
+      "size_bytes": 444239,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.015605421271175146,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:9bcd786cb78da10dc605",
+      "sha256": "668fa1dc228f8e67de1c150acf72ce91dafb6e5fa0b30f7fc96aa0d5558453d7",
+      "size_bytes": 490767,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.5057382020168006,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:4657870047a2ea6b270c",
+      "sha256": "c7e7978d8d9ab870631f652ea725eb5db1713024f4ec906c8c3bee48e7f152ed",
+      "size_bytes": 407312,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.26989587070420384,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:8513c01521cc81c25bdd",
+      "sha256": "9e4c031e49ebb52cd2ed75d144e6a877bb61121aab8ecf6b3113413d2dcf957e",
+      "size_bytes": 432977,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.016072493977844715,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:2d6ff7a3372e3c437c95",
+      "sha256": "6614310df8e43f95be23e54f10d41fbcc0a16e1e39c4610b81b1f3e8307f268a",
+      "size_bytes": 335452,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.019221875816583633,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:90762b1c1c63a45fe4ec",
+      "sha256": "b621b9be921698ccec8bbcc54e2d6fdcc3f3409e094083b895acd64de96252d7",
+      "size_bytes": 162666,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.02216869266703725,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:c25c6f25677b3ab541d3",
+      "sha256": "f1242d6f26d9de32759e0a0812d0891782232c83e77eb291f5eaf76cd667d3c9",
+      "size_bytes": 353414,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.030765748117119074,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:424edacdfed936f2f447",
+      "sha256": "7c5fee1cbe0ea71f592f9e32d38d5f5e7f4185a9d6d5bfde6f117d48cad8c240",
+      "size_bytes": 331597,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.011072013061493635,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:4b26ec3177e3884ef591",
+      "sha256": "3db42ca4b92949befa3ed714591bd87f6e90fec294ae6cc72adaaa47ff3ce1fe",
+      "size_bytes": 177573,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.016498540993779898,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:2db59a0a18d7666d951f",
+      "sha256": "77e30523e7b07f06ea3aa6cd575ad3868bcd5a6ce7abf3fbb547e43c2441870e",
+      "size_bytes": 412479,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.035207463428378105,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:65e53fb541841c0a21fd",
+      "sha256": "e8bfc80c85dfcc0331f8e4173ab65b7883a644fcfc1286f5727fdbc9e30594c0",
+      "size_bytes": 517938,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.023682387080043554,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:3a6e6f0d983a35230a66",
+      "sha256": "82e06399ea99cc2ee8da0f1186d72ac66e125a0d85cfaee35a8b88e83069b4bb",
+      "size_bytes": 339639,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.014198555145412683,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:2f478e423631a5fe67b0",
+      "sha256": "53e8a96702ecf00d6e26b3672e12c7a4eb1779cb042c870d8221b4d6f309754b",
+      "size_bytes": 384478,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.019499176181852818,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:545814287b5dd6368b28",
+      "sha256": "a67838516b73f03f842a6f618185763a0b69d87143e34dabdc0459d093e66ea8",
+      "size_bytes": 523828,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.030468368902802467,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:6c98a40b58e6f4825c32",
+      "sha256": "dc0d3907cf51d0dbad01df35d0b33013e86e25ec1a6b350dbc7567fad475a5d0",
+      "size_bytes": 419201,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.014345809817314148,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:065ade95327e099f4771",
+      "sha256": "a4aed2cfbe0424d50c82fb67119b1eeb91188e9251149437e292d749f541b4c5",
+      "size_bytes": 312852,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.02014167094603181,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:6028803e720e644441cc",
+      "sha256": "9f56c8d56e3ecdb452c56e011647c4c32d3a56f6ecb1520e5609a65c163f5653",
+      "size_bytes": 556919,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.18412970984354615,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:d9f85c9edad30c327c25",
+      "sha256": "64d1a64794751a666092a2ebb7a4e1d506a6462405d45cbb9a2c265d072d017a",
+      "size_bytes": 634137,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.01021607220172882,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:c4986df66fe565e43891",
+      "sha256": "41e18b24245f3e71568bc3610ca49f9594715d7bf6c4e6deea8c6b358324da5d",
+      "size_bytes": 164805,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.02515044528990984,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:c9c72fd4d9eaf049268b",
+      "sha256": "258e59db8e20c15644b8e06ad119ffdcaad1dc99196215932508f0de2d8e574a",
+      "size_bytes": 444358,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.03269529715180397,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:97841f20449f973da354",
+      "sha256": "51d87e01cb7d3f6fc20c112244f672dd135df809088b9b9d8d4910fafe971c77",
+      "size_bytes": 333812,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.03869625320658088,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:ccfe788e1afa1dbcfb42",
+      "sha256": "62fc9fcb1512927ae7c83ae36d15f7ae6ae40b762d670f10f09b18a892ab2496",
+      "size_bytes": 784212,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.021440583281219006,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:7462bcd63d42477f3811",
+      "sha256": "ef67a213a46f65b1d0d70d3cc1c89bf2d46db4e3a4e82d7378cbe8596392f903",
+      "size_bytes": 306813,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.018546901643276215,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:54c0c36e57a86c14e60f",
+      "sha256": "c91812cc53115264e06e847e4cc0a510bcbcd75feb21993d3efb942c7cd4648b",
+      "size_bytes": 234651,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.07555729988962412,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:976b66cd09f5dfc41fa3",
+      "sha256": "d1152b0e55c7523985f5eaf70a4c9afa5d352566316ef8e7457ec84885d1ead6",
+      "size_bytes": 1729932,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.012628001626580954,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:56bd50cee629300cc144",
+      "sha256": "8acc77713fe94af77fd507994b335405ed6ba9148fedf125ba6d212e46c01583",
+      "size_bytes": 302979,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.02811303175985813,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:85beacd7df901e39a03a",
+      "sha256": "28e0d32491e76b7cb35481003eaa16056911e9a6c84bcdc83afd5eb474ccdb22",
+      "size_bytes": 761604,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.0659511499106884,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:d9d9cc3622c33424d497",
+      "sha256": "34ff213cd725a1a0d748c46a224358cc47378c83dc5261ab6ecd91a6080cb2e5",
+      "size_bytes": 1366325,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.06661928165704012,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:e872208f259b3155f692",
+      "sha256": "459b5685de6294442873642dd9514948786c4f14f13c4fea2b269042c82e5ba7",
+      "size_bytes": 300103,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.22975312313064933,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:945bbc2a215c762a9e83",
+      "sha256": "92d1d5b3a7ac2793949c82c061f8aa5d5d5c90fad8ec5c1e73ce8106456f48c3",
+      "size_bytes": 219439,
+      "state": "existing_verified"
+    },
+    {
+      "dataset": "genbuster-mini",
+      "elapsed_s": 0.2424137839116156,
+      "network_bytes": 0,
+      "range_attempts": 0,
+      "sample_id": "genbuster-mini:aee307123153db08a7a7",
+      "sha256": "974d9516f910bbe413119b970315620bd787142d4fbe5c8b73bd6273b1d5fd13",
+      "size_bytes": 622925,
+      "state": "existing_verified"
+    }
+  ],
+  "elapsed_s": 1.48516759974882,
+  "endpoint": "https://hf-mirror.com",
+  "errors": [],
+  "integrity_note": "Full selected-member CRC32 and full-file SHA256; no complete archive SHA verification. Failed samples are not replaced. Failed-attempt transfer bytes and redirect hops are not measured.",
+  "n_errors": 0,
+  "n_expected": 100,
+  "n_verified": 100,
+  "schema_version": 1,
+  "started_at_utc": "2026-12-09T13:00:22.210865+00:00",
+  "state": "complete",
+  "state_counts": {
+    "existing_verified": 100
+  },
+  "successful_response_bytes": 0,
+  "updated_at_utc": "2026-12-09T13:00:23.696023+00:00",
+  "video_bytes_verified": 52984062,
+  "workers": 4
+}

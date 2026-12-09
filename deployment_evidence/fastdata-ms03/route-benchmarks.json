@@ -1,0 +1,40 @@
+[
+  {
+    "attempts": 1,
+    "dataset": "vif-cot",
+    "elapsed_s": 5.432126822415739,
+    "endpoint": "https://hf-mirror.com",
+    "network_bytes": 226169,
+    "sample_id": "vif-cot:b0656a785cd8d9a5cd2e",
+    "sha256": "3534261768ab06a657170fccc1275a86fb91e08915956792042df37d7ca4cc65",
+    "success": true,
+    "verified_video_bytes": 161180
+  },
+  {
+    "attempts": 1,
+    "dataset": "genbuster-mini",
+    "elapsed_s": 6.923433943651617,
+    "endpoint": "https://hf-mirror.com",
+    "network_bytes": 253906,
+    "sample_id": "genbuster-mini:69a990276224aa05659d",
+    "sha256": "e8967a42314b841c2cdf49a072df5f9dee5eb0884d73d5d3d64042fb8d3ecb20",
+    "success": true,
+    "verified_video_bytes": 191542
+  },
+  {
+    "dataset": "genbuster-mini",
+    "elapsed_s": 38.01368364598602,
+    "endpoint": "https://huggingface.co",
+    "error_type": "URLError",
+    "sample_id": "genbuster-mini:69a990276224aa05659d",
+    "success": false
+  },
+  {
+    "dataset": "vif-cot",
+    "elapsed_s": 38.012246350292116,
+    "endpoint": "https://huggingface.co",
+    "error_type": "URLError",
+    "sample_id": "vif-cot:b0656a785cd8d9a5cd2e",
+    "success": false
+  }
+]

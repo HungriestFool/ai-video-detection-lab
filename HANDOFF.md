@@ -4,9 +4,17 @@
 
 ## 最后已知状态与当前限制
 
-**2026-12-09 12:40:23 UTC / 北京时间 20:40:23 更新：** 扩展修复已提交，云端 `expanded-20261209-ms-03-r1/` 与状态文件已出现；仅确认已接收、初始化中，不代表新增数据下载、权重校验或推理完成。源码 ZIP 为 198,426 字节，SHA256 `a365bbfe361a47eae539a2a06af2785256c84c4427dc01a59758b31e55eddc1a`；源码包及私有传输描述均在 UI 确认 2/2 上传完成，修复触发文件随后上传。
+**13:03 UTC 左右最新状态：** 辅助任务于 13:01:52 UTC 完成，两数据集退出码均为 0，总用时 128.18 秒，包含测速与复用验证；13:02 UTC 原 GPU 数据准备为 212/300、0 错误，正在处理 FilmBench，最终清单和基线仍未确认。CPU 节点 `PYbkNV` 已在 UI 确认释放，当前只剩 `Zrm7EN` 运行。释放界面的 0.00 不能视为最终结算费用，当前不记录已核实的最终账单。
 
-Native 四个标准 safetensors 分片、索引和校验证明已保存，CPU 加载器对 392 个张量逐位验证一致；真实 GPU 加载和前向仍未验证。恢复流程已将首次 Native 尝试设置为允许传输，先处理有时效的模型传输，再准备扩展数据；相关传输有效期截至约 13:32 / 13:36 UTC，接手应核验实际状态，不将私有地址或令牌写入仓库。
+**2026-12-09 13:01:47 UTC / 北京时间 21:01:47 更新：** GenBuster100、ViF-CoT100 两份收据均为 `complete`、`n_verified=100`、`n_errors=0`。GenBuster100 在 1.485 秒内复用验证全部现有文件，无新增下载；ViF100 用时 84.802 秒，其中 68 条现有复用、2 条并发完成复用、30 条新保存，成功响应字节数 8,030,074。两混合集共 200 条现已齐备，不能表述为此次新下载 200 条。FilmBench100、原 GPU 最终清单与模型基线尚需实时回读。
+
+下载辅助节点 `PYbkNV` 已完成任务并于约 13:03 UTC 确认释放，配置为 1 区 4 vCPU / 16 GB RAM / 40 GB SSD，¥0.40/小时，正常容器入口；未改动原 GPU 进程。脚本为 `stage_selected_data_fast.py`、`run_fast_data_sidecar.py`、`launch_fastdata_20261209_01.sh`。包 `fastdata-20261209-01.zip` 为 59,002 字节，SHA256 `52e4b5a89a4e46a49a24bc3ef4542a9f5b6abcc39541e9408863593966b2e8fc`，正常任务上限 1,200 秒；包元数据位于 `deployment_evidence/fastdata-package-20261209-01.json`。此实例无须重复释放。
+
+实际同样本测速：HF-Mirror 的 GenBuster 为 6.923 秒、ViF 为 5.432 秒成功；HF 官方两项约 38.01 秒均以 `URLError` 失败。收据与测速在 `deployment_evidence/fastdata-ms03/`；已验证选定视频的完整 SHA 和适用的成员 CRC，没有下载或校验完整源 ZIP。
+
+**2026-12-09 12:45 UTC / 北京时间 20:45 更新：** Native 六文件已全部传入云端，经完整 SHA、来源属性验证并保存网盘。两模型权重均已具备；300 条数据正在下载，尚未确认全部完成，Native GPU 前向及新批次预测仍待验证。扩展修复于 12:40:23 UTC 被接收，目录为 `expanded-20261209-ms-03-r1/`。源码 ZIP 为 198,426 字节，SHA256 `a365bbfe361a47eae539a2a06af2785256c84c4427dc01a59758b31e55eddc1a`。
+
+Native 传输从 12:41:07 UTC 开始，截至 12:45 UTC 完成四个标准 safetensors 分片、索引和校验证明的持久化。CPU 加载器对 392 个张量逐位验证一致；真实 GPU 加载和前向仍未验证。完整传输收据的 `status=complete`、`conversion_bitwise_verified=true`、`gpu_inference_verified=false`，持久索引为 `/mnt/AI_Video_Lab_20261209/artifacts/models/native_scale_sharded/model.safetensors.index.json`。接手应直接复用完整持久文件，不再依赖先前有时效的传输地址。
 
 2026-12-09 **12:01 UTC / 北京时间 20:01**：控制连接已恢复，`Zrm7EN` 仍在运行。已回读 MS-03 和 comparison 的实际结果；初始比较任务于 **11:58:14 UTC** 以 `partial_or_failed` 结束，不能写成仍在执行原始比较任务。
 
@@ -14,17 +22,17 @@ Native 四个标准 safetensors 分片、索引和校验证明已保存，CPU �
 
 额外首批 GenBuster10 也已完成：5 真、5 AI 全部判断正确，不能与正式 GenBuster10 重复计为新测试样本。首批视频均为 121 帧、24 FPS，约 5.04 秒；抽取 10 帧，平均单条 2.187 秒（2.006–2.742 秒），PyTorch 峰值显存分配约 4.837 GiB。详见 [首批 10 条报告](reports/first10-genbuster-20261209.md)。
 
-Native 环境安装已成功，GPU 直连作者 Drive 地址曾连接 90 秒收到 0 字节并报 `URLError: [Errno 99] Cannot assign requested address`。随后已通过云浏览器重新完整下载并校验本地权重，位于 `/workspace/shared/ai_video_transfer/Qwen2.5ViT-720p.verified.pth`，1,337,515,374 字节，SHA256 为 `1cd9c3b7b9ecfe68ccc121a556a7a9db551f50d672c904751e98540860021e3d`。12:08 UTC 启动专线 2 上传，12:15 只显示 1%；12:19 另一线路的 1 MiB 测试显示 100% 但未确认完成。完整 Native 权重仍未确认到云端，没有有效 Native 预测。环境为 PyTorch 2.6.0+cu124、Transformers 5.27.0；真实 GPU 前向兼容仍待验证。
+Native 环境安装已成功，GPU 直连作者 Drive 地址曾连接 90 秒收到 0 字节并报 `URLError: [Errno 99] Cannot assign requested address`。随后重新完整下载的本地原始权重位于 `/workspace/shared/ai_video_transfer/Qwen2.5ViT-720p.verified.pth`，1,337,515,374 字节，SHA256 为 `1cd9c3b7b9ecfe68ccc121a556a7a9db551f50d672c904751e98540860021e3d`；新转换的云端分片已全部完整持久化。旧浏览器 PTH 整包上传于 3% 取消，不能使用其残留。环境为 PyTorch 2.6.0+cu124、Transformers 5.27.0；尚无有效 Native GPU 推理结果。
 
-12:15 UTC 曾实际读到监督器等待修复、剩余 1,678 秒，对应截止约 **12:43 UTC / 北京时间 20:43**。本轮修复已于窗口内提交，12:40:23 UTC 新初始化状态出现；不能继续把监督器当作未使用的一次修复窗口。先回读 `expanded-20261209-ms-03-r1/status.json` 与 `session-20261209-ms-03/status.json`，勿重复租卡或重复提交。
+本轮一次修复已提交并执行，当前不是等待投放修复的阶段。先回读 `expanded-20261209-ms-03-r1/status.json` 与 `session-20261209-ms-03/status.json`，跟踪数据准备和 GPU 前向，勿重复租卡或重复提交。
 
-本地临时工作区曾被重置，旧 Native 权重和旧视频转运副本确曾丢失；上述 Native 新副本现已重新下载校验，旧视频副本没有因此恢复。已从网盘 v8 ZIP 校验恢复 32 个脚本、源码和配置文件，重新下载真实结果证据。上一轮八文件检查点已提交 `95a8016d6c7fafbc429d2f29110e6c9c1c7f43a3`，tree 为 `08ed97a9162820702063059f99f5a3e5ca8092e4`。
+本地临时工作区曾被重置，旧 Native 权重和旧视频转运副本确曾丢失；上述 Native 新副本现已重新下载校验并转存云端，旧视频副本没有因此恢复。最新已提交 GitHub 检查点为 `537450f4527dfc68a7e61a26eeaa60f4dc081630`，tree 为 `eb4dc9894913b4f9ed8f9322ea97681612a313c2`，包含 19 个文件的转换证明、运行支持和初始证据；以随后实际提交为准。
 
 ## 最新实验要求与计数
 
-后续正式基线改为**每模型、每数据集 100 条**。两个模型使用相同的 300 个不同视频：GenBuster 50 真 + 50 AI，ViF-CoT 50 真 + 50 AI，FilmBench 100 条 AI。离线目录 `configs/expanded300.catalog.json` 及 `.sha256` 已生成，290,438 字节，SHA256 为 `e2b1dd25e4e427cc57e0e70840db96ffdd0d9ee62fa7ec90dd541758459540af`；视频总计 1,711,047,412 字节，保留原 30 条，新增 270 条约 1.55 GB 尚未云端下载。FilmBench 选取 50 个不同电影来源 × 2 个生成器，均为华语真人叙事片段，不是完整短剧。正式目标仍是 **600 条预测**，目录生成不等于视频已下载或实验已运行。
+后续正式基线改为**每模型、每数据集 100 条**。两个模型使用相同的 300 个不同视频：GenBuster 50 真 + 50 AI，ViF-CoT 50 真 + 50 AI，FilmBench 100 条 AI。离线目录 `configs/expanded300.catalog.json` 及 `.sha256` 已生成，290,438 字节，SHA256 为 `e2b1dd25e4e427cc57e0e70840db96ffdd0d9ee62fa7ec90dd541758459540af`；视频总计 1,711,047,412 字节，保留原 30 条。两个混合集 200 条已完整验证，FilmBench100 与原 GPU 最终合并清单待确认。FilmBench 选取 50 个不同电影来源 × 2 个生成器，均为华语真人叙事片段，不是完整短剧。正式目标仍是 **600 条预测**，数据文件齐备不等于模型推理完成。
 
-`scripts/prepare_expanded300.py` 已通过本地测试；Defaker 与 Native 的全帧覆盖脚本及适配器已完成 CPU 验证，没有新 GPU 推理结果。`run_expanded_evaluation.py` 与 `recover_modelscope_runtime.sh` 已随本轮修复包提交，当前仅确认初始化。每模型每集 100 条基线与全帧重检是否开始及完成，须读新目录日志和实际输出。
+`scripts/prepare_expanded300.py` 已通过本地测试；Defaker 与 Native 的全帧覆盖脚本及适配器已完成 CPU 验证，没有新 GPU 推理结果。`run_expanded_evaluation.py` 与 `recover_modelscope_runtime.sh` 已随本轮修复包执行，Native 模型传输已完成，数据正在下载。每模型每集 100 条基线与全帧重检是否开始及完成，须读新目录日志和实际输出。
 
 本批**先评测，不微调**。固定模型、阈值、采样和来源组；原 smoke30 保留为历史部署检查，不因扩大目标而修改其结果。若新清单重用旧视频，应明确标记重叠，只有核对相同运行配置与逐样本输出后才决定能否复用预测，不能直接把旧 30 条全部扣减新批次待办。
 
@@ -56,10 +64,10 @@ Native 环境安装已成功，GPU 直连作者 Drive 地址曾连接 90 秒收�
 | 顶层启动日志 | `modelscope-third-launch.log` |
 | MS 下载、持久化、首 10 条 | `modelscope-baseline-20261209-ms-03/` |
 | 两模型共享 30 条比较 | `comparison-20261209-ms-03/` |
-| 新扩展修复状态与输出（初始化中） | `expanded-20261209-ms-03-r1/` |
+| 新扩展修复状态与输出（模型传输完成、数据准备中） | `expanded-20261209-ms-03-r1/` |
 | 监督器状态与分阶段日志 | `session-20261209-ms-03/` |
 | 已验证的持久 Defaker 模型 | `artifacts/models-ms/20261209-ms-03/defakerone2/` |
-| 持久 Native 权重目标（未取得） | `artifacts/models/native_scale/Qwen2.5ViT-720p.pth` |
+| 已完整验证的持久 Native 分片索引 | `artifacts/models/native_scale_sharded/model.safetensors.index.json` |
 | GenBuster 首 10 条清单 | `artifacts/data/manifests/prestaged-genbuster10.jsonl` |
 | 已完整验证的共享 30 条清单 | `all-smoke30-verified.manifest.jsonl` |
 
@@ -113,7 +121,7 @@ https://modelscope.cn/api/v1/models/DanceText/DefakerOne2/repo?Revision=04557b12
 `1cd9c3b7b9ecfe68ccc121a556a7a9db551f50d672c904751e98540860021e3d`。
 该 SHA 是我们已完整下载副本的指纹，不是作者发布的签名。
 
-官方 Drive 文件 ID：`1XKOlVLgFK--dlTNC71O0pHcuhwmx0_Z6`。旧完整本地副本已随临时工作区重置丢失；随后从相同官方来源重新下载的新副本已完整校验，路径见本文件开头。MS-03 GPU 直连曾报上述 90 秒、0 字节错误；当前阻塞是将新本地副本完整传入网盘，尚未进行 Native 推理。网盘 `Qwen2.5ViT-720p.upload-cancelled.pth` 是历史未完成上传，不得当作完整权重使用。公开调研未找到作者的同一权重国内镜像，README 的 ModelScope 链接是数据集，不是这个检测权重。
+官方 Drive 文件 ID：`1XKOlVLgFK--dlTNC71O0pHcuhwmx0_Z6`。从相同官方来源重新下载的新副本已完整校验，且转换后六文件已全部保存云端，路径见本文件开头。索引 SHA256 为 `38d6f3551eeef47b3ef16756b62d6051f7d107f7d79e7386fc3e59c8a03c6d08`；转换保留 392 个张量并通过 CPU 逐位一致性验证，不是换用其他模型。Native GPU 前向尚待验证。网盘历史 `Qwen2.5ViT-720p.upload-cancelled.pth` 及本次取消于 3% 的整包上传均不得使用。README 的 ModelScope 链接是数据集，不是检测权重。
 
 离线源码已上传根目录：
 `native-scale-f313500bc6f75a0fc53f01609c38912f36880247.offline.tar.gz`
@@ -164,11 +172,11 @@ FilmBench 本轮已由 GPU 从 HF-Mirror 下载固定 10 条并按官方目录 h
 
 ## 后续操作顺序
 
-1. 查 `Zrm7EN` 当前状态、计费，以及 `expanded-20261209-ms-03-r1/status.json` 和监督器状态。本轮一次修复已提交并出现初始化记录，不再按旧等待窗口重复提交。
+1. 查仍在运行的 `Zrm7EN`，再读 `expanded-20261209-ms-03-r1/status.json` 和监督器状态；13:02 UTC 数据准备为 212/300、0 错误。本轮一次修复已执行，不重复提交。辅助 CPU 节点 `PYbkNV` 已于约 13:03 UTC 确认释放。
 2. 保留已经确认的 Defaker30 结果和九文件模型收据；不重复下载 Defaker，也不把重复推理算成新增预测。
 3. 读取 `comparison-20261209-ms-03/logs/native_weights.log` 与 `native_setup.log`。已知失败是 Drive 连接阶段 0 字节，不是显存不足、模型报错或权限验证码。
-4. 完成已重新校验的 Native 本地权重到网盘的传输，再核验完整大小/SHA并持久保存。不能拿其他架构的权重冒充 Native，也不能使用已取消上传的文件；上传进度 100% 或预分配文件大小不等于完整校验成功。随后验证 Native 环境与前向。
-5. 跟踪已提交修复的模型传输、数据校验与后续推理阶段，复用同卡环境并保留旧错误。新目录存在只证明初始化已出现，不证明权重下载、模型加载或 600 条预测完成。
+4. 直接复用已完整校验并持久保存的 Native 分片索引，验证 Native 环境与 GPU 前向。不要重复下载权重，也不要使用已取消上传的 PTH 文件。
+5. 复用已验证的 GenBuster100、ViF100，先核实 FilmBench100 与原 GPU 的 300 条最终清单，再读后续推理阶段。辅助任务只新保存 30 条 ViF，不能把复用验证误记为 200 条新增下载。模型和数据文件到位仍不等于 600 条预测完成。
 6. 历史 smoke 目标为共享 30 条 × 2 模型 = 60 条，目前只有 Defaker 的 30 条有效结果。最新正式基线为 300 个不同视频 × 2 模型 = 600 条，须先扩大并校验清单；Native 缺失、运行错误和覆盖不足须如实报告，首批 10 条和预检不重复计数。
 7. 完整模型和结果确认持久保存后，显式释放不用的实例，不能把监督器退出当作停止计费。
 

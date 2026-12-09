@@ -1,0 +1,16 @@
+{
+  "file": "fastdata-20261209-01.zip",
+  "size_bytes": 59002,
+  "sha256": "52e4b5a89a4e46a49a24bc3ef4542a9f5b6abcc39541e9408863593966b2e8fc",
+  "files": [
+    "scripts/stage_selected_data_fast.py",
+    "scripts/prepare_expanded300.py",
+    "scripts/prepare_datasets.py",
+    "configs/expanded300.catalog.json",
+    "scripts/run_fast_data_sidecar.py"
+  ],
+  "cpu_config": "1\u533a 4 vCPU / 16 GB RAM / 40 GB SSD, 0.40 CNY/hour",
+  "deadline_seconds": 1200,
+  "normal_container_entrypoint": true,
+  "modifies_running_gpu_process": false
+}

@@ -1,0 +1,17 @@
+{
+  "catalog_sha256": "e2b1dd25e4e427cc57e0e70840db96ffdd0d9ee62fa7ec90dd541758459540af",
+  "elapsed_s": 128.18,
+  "exit_codes": {
+    "genbuster-mini": 0,
+    "vif-cot": 0
+  },
+  "expected_videos": 200,
+  "note": "Sidecar file staging only; original GPU preparer owns the 300-video manifest and inference",
+  "run_id": "20261209-fastdata-01",
+  "selected_endpoints": {
+    "genbuster-mini": "https://hf-mirror.com",
+    "vif-cot": "https://hf-mirror.com"
+  },
+  "stage": "complete",
+  "updated_at_utc": "2026-12-09T13:01:52.177676+00:00"
+}

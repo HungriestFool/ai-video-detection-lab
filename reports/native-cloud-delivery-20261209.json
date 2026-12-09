@@ -1,0 +1,46 @@
+{
+  "status": "complete",
+  "format": "safetensors_sharded",
+  "index_path": "/root/ai-video-modelscope-runtime/20261209-ms-03/models/native_scale_sharded/model.safetensors.index.json",
+  "index_sha256": "38d6f3551eeef47b3ef16756b62d6051f7d107f7d79e7386fc3e59c8a03c6d08",
+  "persistent_index_path": "/mnt/AI_Video_Lab_20261209/artifacts/models/native_scale_sharded/model.safetensors.index.json",
+  "original_checkpoint_sha256": "1cd9c3b7b9ecfe68ccc121a556a7a9db551f50d672c904751e98540860021e3d",
+  "original_checkpoint_size_bytes": 1337515374,
+  "fingerprint_kind": "local_record_of_official_download_not_author_signature",
+  "tensor_count": 392,
+  "conversion_bitwise_verified": true,
+  "gpu_inference_verified": false,
+  "files": [
+    {
+      "file_name": "model.safetensors.index.json",
+      "size_bytes": 31688,
+      "sha256": "38d6f3551eeef47b3ef16756b62d6051f7d107f7d79e7386fc3e59c8a03c6d08"
+    },
+    {
+      "file_name": "model-00001-of-00004.safetensors",
+      "size_bytes": 410190896,
+      "sha256": "efd20d94b6c6747601face0295a1443fcec27757164049a9530b9dc6b302405a"
+    },
+    {
+      "file_name": "model-00002-of-00004.safetensors",
+      "size_bytes": 411581680,
+      "sha256": "793cf3a9d28da1d45f52630aba70ab95fe3675ff657e841f47bd6fb4a1509b40"
+    },
+    {
+      "file_name": "model-00003-of-00004.safetensors",
+      "size_bytes": 415938336,
+      "sha256": "09d4f72c39be9432531729b249ddcdae0f1e02737ecdc3645a96088952877823"
+    },
+    {
+      "file_name": "model-00004-of-00004.safetensors",
+      "size_bytes": 99704586,
+      "sha256": "2489a003aac4e65ade38df5c28db5a023cd30bd36fce78b7d3752fb45e4cdc48"
+    },
+    {
+      "file_name": "conversion-proof.json",
+      "size_bytes": 106819,
+      "sha256": "9c21617ed2894e22223ce35e49c5087ffb8c3c1a23eef3cececef9028c1c3aed"
+    }
+  ],
+  "verified_from": "GPU-written native_shard_transfer.log, downloaded 2026-12-09 12:45 UTC"
+}
