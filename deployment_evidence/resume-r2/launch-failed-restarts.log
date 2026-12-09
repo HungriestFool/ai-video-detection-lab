@@ -1,0 +1,61 @@
+Verified r2 source bundle c58ebf823e91a86b89f2a918c4b9a7d9760e081d5988a79ae6a7dc9d79a8157a
+{"state": "running", "stage": "initializing", "submission": "20261209-ms-03", "run_id": "r2", "updated_at_utc": "2026-12-09T13:52:44.567679+00:00", "elapsed_s": 8.401647210121155e-05}
+{"state": "running", "stage": "restore_source", "submission": "20261209-ms-03", "run_id": "r2", "updated_at_utc": "2026-12-09T13:52:44.570677+00:00", "elapsed_s": 0.0030690114945173264}
+{"state": "failed", "stage": "restore_source", "submission": "20261209-ms-03", "run_id": "r2", "updated_at_utc": "2026-12-09T13:52:50.879586+00:00", "elapsed_s": 6.311994424089789, "error_type": "RuntimeError", "error": "No compatible image Python/Torch2.6 CUDA BF16 stack; no fallback Torch download"}
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+AssertionError: Source directory already reserved; not executing twice
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+AssertionError: Source directory already reserved; not executing twice
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+AssertionError: Source directory already reserved; not executing twice
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+AssertionError: Source directory already reserved; not executing twice
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+AssertionError: Source directory already reserved; not executing twice
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+AssertionError: Source directory already reserved; not executing twice
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+AssertionError: Source directory already reserved; not executing twice
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+AssertionError: Source directory already reserved; not executing twice
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+AssertionError: Source directory already reserved; not executing twice
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+AssertionError: Source directory already reserved; not executing twice
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+AssertionError: Source directory already reserved; not executing twice
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+AssertionError: Source directory already reserved; not executing twice
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+AssertionError: Source directory already reserved; not executing twice
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+AssertionError: Source directory already reserved; not executing twice
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+AssertionError: Source directory already reserved; not executing twice
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+AssertionError: Source directory already reserved; not executing twice
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+AssertionError: Source directory already reserved; not executing twice
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+AssertionError: Source directory already reserved; not executing twice
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+AssertionError: Source directory already reserved; not executing twice

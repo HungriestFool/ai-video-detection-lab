@@ -1,0 +1,294 @@
+{
+  "run_id": "r3",
+  "instance_id": "wnmgWA",
+  "source_zip": "expanded-resume-r3-source.zip",
+  "source_zip_size_bytes": 240823,
+  "source_zip_sha256": "9ff22c0226bbcfef47dfc504c28b07aede4305f2911f8566674e5a7e1f6db002",
+  "source_files": [
+    {
+      "path": "scripts/bootstrap_expanded_resume.py",
+      "size_bytes": 22131,
+      "sha256": "118244e80f6a7eaa88b86007edacd3d08a9f46f196c1dcf85113ad3f0a2022e9"
+    },
+    {
+      "path": "scripts/cloud_job.sh",
+      "size_bytes": 37017,
+      "sha256": "fd085756a5ba2e728ec716ec9791350f68d3050cdcafa48022d4ae3ed9d635af"
+    },
+    {
+      "path": "scripts/continue_comparison.sh",
+      "size_bytes": 8968,
+      "sha256": "59095a1f286116378eb374077d0cbc70609510c6a8bb86fe5aee741acdbe8e95"
+    },
+    {
+      "path": "scripts/convert_native_safetensors.py",
+      "size_bytes": 7659,
+      "sha256": "e33e25d202090a6862dabab4980afbb320ce80fd0490a896b683666af041b607"
+    },
+    {
+      "path": "scripts/diagnose_download_network.py",
+      "size_bytes": 17661,
+      "sha256": "fe3a58d2e70fe98aad5bc5bb49b01a7d756f5495a3520dbe14ece3950456ba29"
+    },
+    {
+      "path": "scripts/diagnose_transfer_once.py",
+      "size_bytes": 17994,
+      "sha256": "b6fe75ad1f3236a193fd2fa52f59f915560e40009ec5e5341367251fe829c303"
+    },
+    {
+      "path": "scripts/evaluate.py",
+      "size_bytes": 14323,
+      "sha256": "c464942abb9e04be25c32ce681f4c9bc6952ff4a5f168369acb0edba0e63e01a"
+    },
+    {
+      "path": "scripts/fetch_cv_weights.py",
+      "size_bytes": 9076,
+      "sha256": "63da9ad1418128ea8c6dbfdf3ddda8b7fe0930a679a4d81f4d4de0049ec1eff5"
+    },
+    {
+      "path": "scripts/fetch_defaker_modelscope.py",
+      "size_bytes": 18848,
+      "sha256": "f2b1491d2e07e93bbc3a6ce9e09f76f6a5d230cd9abf600ae90fb3c56160b0fd"
+    },
+    {
+      "path": "scripts/fetch_defaker_weights.py",
+      "size_bytes": 15015,
+      "sha256": "b5db55dbd47bff9afeb7f2aa61c068cc05bc7044b040bb41dd478aa6bc71f35a"
+    },
+    {
+      "path": "scripts/image_torch_reuse.py",
+      "size_bytes": 12612,
+      "sha256": "b6a6e16977dc9e9f793066bcf0588567e83aa471ccaa25e37b9b01a5b151162c"
+    },
+    {
+      "path": "scripts/launch_bundle.sh",
+      "size_bytes": 6087,
+      "sha256": "4186ed13319791adb231bd112834a83de9bfc7f9a7637928e69527c0fc235d71"
+    },
+    {
+      "path": "scripts/launch_fastdata_20261209_01.sh",
+      "size_bytes": 1474,
+      "sha256": "5d594ee2ef1f545eeec94d3943063e7e931fae6334caab2403be2c99c706a9d5"
+    },
+    {
+      "path": "scripts/launch_fastfilm_20261209_01.sh",
+      "size_bytes": 1771,
+      "sha256": "969f56900c63f9d8e21026f3bfc5c2b6f7eb63f8b08beb8cb0ca37bd147cc307"
+    },
+    {
+      "path": "scripts/launch_network_diagnosis.sh",
+      "size_bytes": 2851,
+      "sha256": "54585dd71ef2ab5fd7908b41d785161b258f21a04534830fdd7586c2fd39010c"
+    },
+    {
+      "path": "scripts/library_transfer_helper/library_file_transfer.py",
+      "size_bytes": 24043,
+      "sha256": "3442adec7c5aca50c6517509ad8e0a044cf569bb2bb26e2015c1f9e9dc7bc2d9"
+    },
+    {
+      "path": "scripts/library_transfer_helper/library_hosted_apps.py",
+      "size_bytes": 16329,
+      "sha256": "9a24999b0b9b782d438c99fa4a7ac5b8e921c4cb9927482edad7b86f8f0acd69"
+    },
+    {
+      "path": "scripts/modelscope_session.py",
+      "size_bytes": 6614,
+      "sha256": "37f7d8075f8d03dddbb708702fe49302fa7ba1bbbeedfa00689e454ce568e3ea"
+    },
+    {
+      "path": "scripts/preflight.py",
+      "size_bytes": 8472,
+      "sha256": "5e41e789e783a27a6744f9d97a0e9684a8e402bc81fa2a66f429d9cd1075205e"
+    },
+    {
+      "path": "scripts/prepare_datasets.py",
+      "size_bytes": 33073,
+      "sha256": "7759f438700b749aeb5b124424b83f4f399fe3a3b172e59d19f5632b59828241"
+    },
+    {
+      "path": "scripts/prepare_expanded300.py",
+      "size_bytes": 23727,
+      "sha256": "1c83124d7cd80502d96b019d7fd0322545a6ea6852349a305cbea65094cc6d1f"
+    },
+    {
+      "path": "scripts/probe_download_sources.py",
+      "size_bytes": 28039,
+      "sha256": "5b1d01699983f79c746db648a7704962b1b8ff20f83b9b43142655119f8e3662"
+    },
+    {
+      "path": "scripts/recheck_defaker_fullcoverage.py",
+      "size_bytes": 21491,
+      "sha256": "922e87f34e68e17a4592a0c30689416a12088033dd25cf017fd80c789bcafd45"
+    },
+    {
+      "path": "scripts/recheck_native_fullcoverage.py",
+      "size_bytes": 20046,
+      "sha256": "9c33cbd0ee6f22fccc3633f438b5472a88b9c8508b1cef23e7e7d350cb1b361e"
+    },
+    {
+      "path": "scripts/recover_modelscope_runtime.sh",
+      "size_bytes": 409,
+      "sha256": "4132fc45b8edb826b58663f196f9d1e7601b7b4341439cc9d68ca336589e2abb"
+    },
+    {
+      "path": "scripts/run_baselines.sh",
+      "size_bytes": 12911,
+      "sha256": "f8f5e172b059f8a8077b98dc4f65700f1f2fc282a7c8394160bd2b2a18d8b66b"
+    },
+    {
+      "path": "scripts/run_expanded_evaluation.py",
+      "size_bytes": 21317,
+      "sha256": "5fe8433a72ea287a0a2b57c15d4ce6eb667f5b7a0493e9495731844ebb2a5827"
+    },
+    {
+      "path": "scripts/run_expanded_warm_resume.py",
+      "size_bytes": 15519,
+      "sha256": "cf7acb2a453965e6a00cb67fa930e2e5c2b73d868d5b854235fbd99e25a58feb"
+    },
+    {
+      "path": "scripts/run_fast_data_sidecar.py",
+      "size_bytes": 6375,
+      "sha256": "4203c1c78ee5a962f9edf8661c7ad15d051033b9baa6fd752033772739b6dff6"
+    },
+    {
+      "path": "scripts/run_modelscope_baseline.sh",
+      "size_bytes": 12685,
+      "sha256": "6a37975422ee4ef2508097dbfc0a48aca07b802875ba90de1a1c3d3f04b82227"
+    },
+    {
+      "path": "scripts/setup_defakerone2.sh",
+      "size_bytes": 3384,
+      "sha256": "9cee63080dfe38435e9d9496f6a63eee6e61c0fdad1f8575043443e2a637f26b"
+    },
+    {
+      "path": "scripts/setup_native_scale.sh",
+      "size_bytes": 8376,
+      "sha256": "bbd7cb8cc91e1018e2011d63f08bdf211f0a88d6cfef0e27c860767f6ceb6d83"
+    },
+    {
+      "path": "scripts/stage_data_for_comparison.py",
+      "size_bytes": 5253,
+      "sha256": "16b544a5d4d351c16f66879f9d6ddbd235c61df6c5288f9fbfaa5153ab0cf387"
+    },
+    {
+      "path": "scripts/stage_filmbench_fast.py",
+      "size_bytes": 13951,
+      "sha256": "995284b1b784bca3ce8371e8bc15639cf4ab31605ce10751058b4ac8abc00f2c"
+    },
+    {
+      "path": "scripts/stage_genbuster_smoke.py",
+      "size_bytes": 3357,
+      "sha256": "f6f1665f5618483d364bef2613fe3fa067c73d930e25e1a38f10556165fb00aa"
+    },
+    {
+      "path": "scripts/stage_native_sharded_library.py",
+      "size_bytes": 11578,
+      "sha256": "0972f5a01f27f040c31dd357cdc7641f3c44dd26d5f7ff720c34898495d6f929"
+    },
+    {
+      "path": "scripts/stage_remaining_film_library.py",
+      "size_bytes": 11169,
+      "sha256": "3db2e28efff78f92da3f81fc462413d5723e73ca423faafb155a003a918777a1"
+    },
+    {
+      "path": "scripts/stage_selected_data_fast.py",
+      "size_bytes": 11593,
+      "sha256": "0e3b7c6b0b7e7b7a78a744fbac5e8dfdd19da238fcdc7d38ed07a25951f3d423"
+    },
+    {
+      "path": "scripts/stage_smoke30.py",
+      "size_bytes": 6405,
+      "sha256": "e4ffd6ae0e8f8081547cd4577b39c9c61f3df802467fb482357a9c2e3fb5d7cb"
+    },
+    {
+      "path": "scripts/summarize_expanded_results.py",
+      "size_bytes": 32051,
+      "sha256": "53a39ff2cde2309e6801512ba8893b3066fdf0e3d8d2320769bc1f61421959f5"
+    },
+    {
+      "path": "src/aidetect/__init__.py",
+      "size_bytes": 94,
+      "sha256": "841305a240e495e746d5b8958fb9622fbb1083298981f76d6ff499aeba6a00e2"
+    },
+    {
+      "path": "src/aidetect/models/__init__.py",
+      "size_bytes": 85,
+      "sha256": "b3eb42988274629e2a708a2ce10f833db5ce12602cb7fb38e3d25d95f510b084"
+    },
+    {
+      "path": "src/aidetect/models/defakerone2.py",
+      "size_bytes": 27574,
+      "sha256": "ee3bc44303c5c6a045dbd8a147b255d2f23ccbf1e74d98db265ad86ce5020c95"
+    },
+    {
+      "path": "src/aidetect/models/native_scale.py",
+      "size_bytes": 23215,
+      "sha256": "d44804bf8b210856ed5242e872cf28fa89f816c881e6e2df09d9429262a444aa"
+    },
+    {
+      "path": "configs/datasets.yaml",
+      "size_bytes": 1946,
+      "sha256": "d9d460b2800a5793c0a694de8249a5aa49ca749b2e5cfda1cabe8cf993c8ae82"
+    },
+    {
+      "path": "configs/defakerone2-preview.catalog.json",
+      "size_bytes": 2141,
+      "sha256": "a6081c80f25192be9ebb83e68c3e2783bf04ade756dd4da53295b8aa468c3fff"
+    },
+    {
+      "path": "configs/expanded300.catalog.json",
+      "size_bytes": 290438,
+      "sha256": "e2b1dd25e4e427cc57e0e70840db96ffdd0d9ee62fa7ec90dd541758459540af"
+    },
+    {
+      "path": "configs/expanded300.catalog.json.sha256",
+      "size_bytes": 65,
+      "sha256": "33c81e00abd072785983557dde6ca3548c46858710a0d7093473fb9bca4088f6"
+    },
+    {
+      "path": "configs/filmbench-smoke10.catalog.json",
+      "size_bytes": 2380,
+      "sha256": "ed61b75b03167f7743c40379377b0aaac376e62d5cd4a2aab17b8b144c4163f4"
+    },
+    {
+      "path": "configs/models/defakerone2.yaml",
+      "size_bytes": 743,
+      "sha256": "f82795e0a23b042afc5d9ca857bc20c33fe891b5c4b30043cd492f39ddc87389"
+    },
+    {
+      "path": "configs/models/defakerone2_16gb.yaml",
+      "size_bytes": 722,
+      "sha256": "ddeefd09900233fe80bb5fc23d42a954b32769334d47b57adfcb83ba53a1b7af"
+    },
+    {
+      "path": "configs/models/native_scale.yaml",
+      "size_bytes": 960,
+      "sha256": "d74ddc54392c9e6856da31aacb8b9225f709c1ad6600a75d9b57c37d3d52d110"
+    },
+    {
+      "path": "configs/native-base/config.json",
+      "size_bytes": 1373,
+      "sha256": "7ed3eed5be6924cc800e8a5e53fc405c1aab1aaf36bad65c33403b36c56827f5"
+    },
+    {
+      "path": "configs/native-base/preprocessor_config.json",
+      "size_bytes": 350,
+      "sha256": "f2058c716eef96ccaed1cc1e2d0c08306b62586d535b28d9d08e691b2fab7ca0"
+    },
+    {
+      "path": "configs/native-base/receipt.json",
+      "size_bytes": 1120,
+      "sha256": "5bfd22c307d9b5c85e474827fedbdbe90762e3d1c310b032586b8a1650d4f165"
+    }
+  ],
+  "launcher_name": "launch_resume_r3_20261209.sh",
+  "launcher_size_bytes": 4863,
+  "launcher_sha256": "38e456b3a37f8c721edaf222afe0e6732e9e03518399fdd08a26b784df8a6120",
+  "dispatch_remote_name": "launch_resume_r2_20261209.sh",
+  "dispatch_source_name": "scripts/dispatch_resume_r2_to_r3.sh",
+  "dispatch_sha256": "be798ea9206a421f74b8035c55ff696e8bfa402ba40556565915f10e873efcf2",
+  "execution_confirmed": false,
+  "cloud_readback_verified": true,
+  "previous_failed_r2_preserved": true,
+  "reason": "Avoid pip import before Torch; retain all real CUDA/BF16 requirements. Same normal platform startup path."
+}

@@ -1,0 +1,42 @@
+[
+  {
+    "sample_id": "filmbench:2ac85b2cc0af2b33d57e",
+    "file": "/workspace/scratch/614633324d6f/film-tail-local/KlingV3_t2v-512.mp4",
+    "bytes": 23459660,
+    "sha256": "f127895685776f4e9fbe0f3f623e1e4e9ad89d669cae5f6dd7668cdff9e2dca7",
+    "elapsed_s": 26.67118309199941,
+    "verified": true
+  },
+  {
+    "sample_id": "filmbench:f8627c25d67893186f67",
+    "file": "/workspace/scratch/614633324d6f/film-tail-local/KlingV3_t2v-475.mp4",
+    "bytes": 26323903,
+    "sha256": "bb401d8d9e28269324984adaa579a6c09c620ddf5273ad244c7c954fe278cb07",
+    "elapsed_s": 26.7263112239998,
+    "verified": true
+  },
+  {
+    "sample_id": "filmbench:0327daf07e05d9d38066",
+    "file": "/workspace/scratch/614633324d6f/film-tail-local/Seedance2-0_t2v-482.mp4",
+    "bytes": 15552740,
+    "sha256": "94fa747cb800248ab5ae8a386f746b524253b175ff17e52129e6ca916b8b8d0e",
+    "elapsed_s": 26.08718812100051,
+    "verified": true
+  },
+  {
+    "sample_id": "filmbench:603adab02a44b31f13e4",
+    "file": "/workspace/scratch/614633324d6f/film-tail-local/KlingV3_t2v-219.mp4",
+    "bytes": 23746550,
+    "sha256": "318e28b9154787cc3f32447ea8fe63ae49f165bd8845e4eb0acdb23d9fad90f6",
+    "elapsed_s": 26.895813782000005,
+    "verified": true
+  },
+  {
+    "sample_id": "filmbench:0d8c9743d43de449d01f",
+    "file": "/workspace/scratch/614633324d6f/film-tail-local/KlingV3_t2v-362.mp4",
+    "bytes": 39784132,
+    "sha256": "d8e466c1de79580c7ecb1f5da146249fa6b73f3ab0dd39e49535ac07442d2a84",
+    "elapsed_s": 27.195018340000388,
+    "verified": true
+  }
+]

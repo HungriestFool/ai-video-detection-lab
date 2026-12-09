@@ -1,0 +1,935 @@
+{
+  "catalog_sha256": "e2b1dd25e4e427cc57e0e70840db96ffdd0d9ee62fa7ec90dd541758459540af",
+  "elapsed_s": 900.0304612731561,
+  "endpoint": "https://hf-mirror.com",
+  "errors": [
+    {
+      "error": "Film stage deadline reached",
+      "sample_id": "filmbench:0d8c9743d43de449d01f",
+      "type": "TimeoutError"
+    },
+    {
+      "error": "Film stage deadline reached",
+      "sample_id": "filmbench:603adab02a44b31f13e4",
+      "type": "TimeoutError"
+    }
+  ],
+  "integrity": "Every published FilmBench file matched its complete official pinned SHA256; SSD and NAS copy checked; primary .part files/manifests untouched.",
+  "n_deferred_primary": 3,
+  "n_errors": 2,
+  "n_expected": 100,
+  "n_verified": 95,
+  "note": "Already failed original preparer tasks are not reset by this sidecar. Failed-request transferred bytes are not fully counted.",
+  "results": [
+    {
+      "attempts": 1,
+      "download_elapsed_s": 21.995371190831065,
+      "elapsed_s": 22.465040462091565,
+      "network_bytes": 15635497,
+      "publish_elapsed_s": 0.4534111977554858,
+      "sample_id": "filmbench:7563eb70d15f825c74c2",
+      "sha256": "29bcb184a37e4fbbfc77a9e045c7b45a13a7291f6400cea97af7928361869485",
+      "size_bytes": 15635497,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 34.51000631414354,
+      "elapsed_s": 35.04443885292858,
+      "network_bytes": 15906097,
+      "publish_elapsed_s": 0.5152187198400497,
+      "sample_id": "filmbench:493890f65945cf91d946",
+      "sha256": "68a50db308827cf610a0aea8b3863c93cc6281be254155bdcf77103712a9cda7",
+      "size_bytes": 15906097,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 2,
+      "download_elapsed_s": 38.78682197397575,
+      "elapsed_s": 39.91642434801906,
+      "network_bytes": 24278503,
+      "publish_elapsed_s": 1.1090179081074893,
+      "sample_id": "filmbench:c894dc259b4d536ed653",
+      "sha256": "48053b044228eebf66f019ddc81fd4642842bf832c2a3b89d20d229be23bcf93",
+      "size_bytes": 24278503,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 42.76250779768452,
+      "elapsed_s": 43.620825364254415,
+      "network_bytes": 26885952,
+      "publish_elapsed_s": 0.8404676239006221,
+      "sample_id": "filmbench:02509b4789745b143d74",
+      "sha256": "1f57ce2a088ee9a8ca040d0c03a7b6e00f90e1d461160a0cbd1e4ea31c9894e4",
+      "size_bytes": 26885952,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 11.700128425844014,
+      "elapsed_s": 12.267749967053533,
+      "network_bytes": 7711844,
+      "publish_elapsed_s": 0.5643151537515223,
+      "sample_id": "filmbench:9653ae51dd9b4bbb1fe1",
+      "sha256": "57d01ab0837c96b636c51adaed9b7cedd8a62f18159427d47deb96bb3ce4c93f",
+      "size_bytes": 7711844,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 10.708917852956802,
+      "elapsed_s": 11.707889935933053,
+      "network_bytes": 9792165,
+      "publish_elapsed_s": 0.9943945370614529,
+      "sample_id": "filmbench:f0e424454bb8c0d78a8c",
+      "sha256": "2f9848b0596660b25b61b8b2200079b6cbefbc23102981f324f9d4f7d4c72dfa",
+      "size_bytes": 9792165,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 59.58387273270637,
+      "elapsed_s": 61.47219540178776,
+      "network_bytes": 39878985,
+      "publish_elapsed_s": 1.8695245264098048,
+      "sample_id": "filmbench:73babc699f016b4998a6",
+      "sha256": "f5ba0b86a63231f2d304a2317ca70c151ad3c738aeccfa4d1ef719f901a3eda7",
+      "size_bytes": 39878985,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 23.42615272803232,
+      "elapsed_s": 23.92290020501241,
+      "network_bytes": 18024742,
+      "publish_elapsed_s": 0.4927805601619184,
+      "sample_id": "filmbench:e4f274fb69618b29460c",
+      "sha256": "a514a952f94bf136c6dd3dc56327428ca9eba2886fa80bb6e42880b1a6dd20ff",
+      "size_bytes": 18024742,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 67.20651994179934,
+      "elapsed_s": 67.52927416982129,
+      "network_bytes": 8209063,
+      "publish_elapsed_s": 0.31872196681797504,
+      "sample_id": "filmbench:71fe830ae6bfc15306d0",
+      "sha256": "26473831208bc30e6e7d31dd0624af98b09a5ec401146b7e3de5a9476a3fa248",
+      "size_bytes": 8209063,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 26.13218148285523,
+      "elapsed_s": 26.597748543135822,
+      "network_bytes": 15954990,
+      "publish_elapsed_s": 0.4607507619075477,
+      "sample_id": "filmbench:fca9b19971214aca7603",
+      "sha256": "428efc49394399288d0f42dd05e04ebcedb0679f67eef63ba5cacc6686860452",
+      "size_bytes": 15954990,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 2,
+      "download_elapsed_s": 104.89669713424519,
+      "elapsed_s": 105.90554473688826,
+      "network_bytes": 18404741,
+      "publish_elapsed_s": 0.9964667037129402,
+      "sample_id": "filmbench:e8b0aaf648747a3084ad",
+      "sha256": "659ba454fada4f36185f2760e5a6e6821f0cd6689f286e4685f0b4ee4e7e3cad",
+      "size_bytes": 18404741,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 2,
+      "download_elapsed_s": 109.54665706213564,
+      "elapsed_s": 109.95348054496571,
+      "network_bytes": 10371236,
+      "publish_elapsed_s": 0.3892946229316294,
+      "sample_id": "filmbench:90501615921614c4f71c",
+      "sha256": "65e0406633f89f383ff29a89fd807c5a52f3919c179acdfd80a4328fd60d10c0",
+      "size_bytes": 10371236,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 2,
+      "download_elapsed_s": 114.16958996001631,
+      "elapsed_s": 114.81805239384994,
+      "network_bytes": 6531356,
+      "publish_elapsed_s": 0.6315188431181014,
+      "sample_id": "filmbench:437f96477dc9d6bff58c",
+      "sha256": "cd50232b043369e92e238bd023e040108f86a9153c92b345d0ed8405d0c99c4b",
+      "size_bytes": 6531356,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 35.38361994782463,
+      "elapsed_s": 36.370062940753996,
+      "network_bytes": 33261423,
+      "publish_elapsed_s": 0.982506541069597,
+      "sample_id": "filmbench:7dec768cec500d25b006",
+      "sha256": "e0d3700a7def3f4954cd79291a2192f85a5e9e7776e8be256b7eef6d167494e2",
+      "size_bytes": 33261423,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 19.50852771475911,
+      "elapsed_s": 20.605180245824158,
+      "network_bytes": 15760374,
+      "publish_elapsed_s": 1.093194767832756,
+      "sample_id": "filmbench:92e2fd496875ba16fcf8",
+      "sha256": "5a6541d2e8236ff76084187aa0bf9d3c5cf78e81f67ff9fc43caba2c0486e7ee",
+      "size_bytes": 15760374,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 19.948765268083662,
+      "elapsed_s": 20.952968678902835,
+      "network_bytes": 8212067,
+      "publish_elapsed_s": 1.0009689279831946,
+      "sample_id": "filmbench:db96e98aad681d726cd5",
+      "sha256": "fc076204c8af42305ada4fe9e20df3e50aff03a128f22c8a35a6325d59d3e770",
+      "size_bytes": 8212067,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 76.35385460406542,
+      "elapsed_s": 77.52141536585987,
+      "network_bytes": 9113689,
+      "publish_elapsed_s": 1.163876541890204,
+      "sample_id": "filmbench:1200bc089a5947d3f9d7",
+      "sha256": "22bc872c55efaa60eef35d9b5e0edb5b82f23f925142187fe001ddd67cbd44b7",
+      "size_bytes": 9113689,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 132.47675876971334,
+      "elapsed_s": 133.57260326016694,
+      "network_bytes": 19433299,
+      "publish_elapsed_s": 1.0879934830591083,
+      "sample_id": "filmbench:f642ef91a1fbe9a1be32",
+      "sha256": "e8ef03476f403198f52684b36f53116384abe41c0a507b3676007afd445b420b",
+      "size_bytes": 19433299,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 19.928883883636445,
+      "elapsed_s": 20.716591669246554,
+      "network_bytes": 24016120,
+      "publish_elapsed_s": 0.7839651722460985,
+      "sample_id": "filmbench:5893cc01e5ee645b06b3",
+      "sha256": "d72ac2d3ac89d5937eab96171804dcc0bfce2a83ab019d18a69233c96309c1ca",
+      "size_bytes": 24016120,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 167.63016482815146,
+      "elapsed_s": 168.1965595157817,
+      "network_bytes": 15934314,
+      "publish_elapsed_s": 0.5621411120519042,
+      "sample_id": "filmbench:3ae1c99070f4bbdba31a",
+      "sha256": "93bcb9dd6bc30cff1dcb88f023d5eafdaab3321f616d4f0bc857d15762a69e94",
+      "size_bytes": 15934314,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 126.11632274603471,
+      "elapsed_s": 126.50349989207461,
+      "network_bytes": 9046954,
+      "publish_elapsed_s": 0.3835569270886481,
+      "sample_id": "filmbench:21f05c7209e37e607314",
+      "sha256": "cd7958bcb1b1abb620687a4e96d7a9397a349cbf867aadd4e50416939ecaa055",
+      "size_bytes": 9046954,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 14.846350164152682,
+      "elapsed_s": 15.848620366305113,
+      "network_bytes": 17088235,
+      "publish_elapsed_s": 0.9979489156976342,
+      "sample_id": "filmbench:a46627b1948e78c9542b",
+      "sha256": "b594ec5d339a61a3f8477a8e74b34ed6aa897f6eff92d372134f1973e4fd1831",
+      "size_bytes": 17088235,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 229.1468047001399,
+      "elapsed_s": 230.3691658382304,
+      "network_bytes": 27360716,
+      "publish_elapsed_s": 1.2183526046574116,
+      "sample_id": "filmbench:b792429003a886964425",
+      "sha256": "83c7f3b6c8f282a4329513c2722a719351ae1257256f81a3fa70f3873a146c2d",
+      "size_bytes": 27360716,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 178.19446013774723,
+      "elapsed_s": 179.48694694601,
+      "network_bytes": 19312205,
+      "publish_elapsed_s": 1.2880269698798656,
+      "sample_id": "filmbench:abec958b722d51df62da",
+      "sha256": "10f8792ffcb712bfb6344455e3b9579334c1c439d4bb6304a6b74e2dd9d41390",
+      "size_bytes": 19312205,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 188.13472423236817,
+      "elapsed_s": 189.1317393342033,
+      "network_bytes": 10014021,
+      "publish_elapsed_s": 0.9910291288979352,
+      "sample_id": "filmbench:41da167bf812ac034763",
+      "sha256": "8984d436ea44ee8a95d5eae58acdefdef3f15e50d11b13e139f507ec51f388dd",
+      "size_bytes": 10014021,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 215.42842135485262,
+      "elapsed_s": 217.31476242421195,
+      "network_bytes": 13512731,
+      "publish_elapsed_s": 1.8825604380108416,
+      "sample_id": "filmbench:aad9fe402ed5b86649d6",
+      "sha256": "f85d0c48edfcf3647fafdc6b4f4232490319e73930e367ae79dc064178ff6c98",
+      "size_bytes": 13512731,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 80.17173098400235,
+      "elapsed_s": 80.50181954493746,
+      "network_bytes": 8453304,
+      "publish_elapsed_s": 0.32182063860818744,
+      "sample_id": "filmbench:9d6950cf783a9a65819e",
+      "sha256": "b4564c05b9b930d17c99f0155c977403646ae4992ee7aff82a8b7f27bc27457c",
+      "size_bytes": 8453304,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 376.89170014997944,
+      "elapsed_s": 378.41190505120903,
+      "network_bytes": 33940666,
+      "publish_elapsed_s": 1.5024098819121718,
+      "sample_id": "filmbench:7952ea5c0c2d41f059e7",
+      "sha256": "74b24875bdf0cc7773d2538baed4debdbc77088b6969f205871eaa14c1f59e1c",
+      "size_bytes": 33940666,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 2,
+      "download_elapsed_s": 378.3813734375872,
+      "elapsed_s": 379.5994707639329,
+      "network_bytes": 26623045,
+      "publish_elapsed_s": 1.201966197695583,
+      "sample_id": "filmbench:6fcd9abe2dd8a161aff9",
+      "sha256": "21b2100377bd4ec08d18bf07256c258b0414940cdac3205e9c45e7666e3ec938",
+      "size_bytes": 26623045,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 85.56642100401223,
+      "elapsed_s": 85.93618789082393,
+      "network_bytes": 7972683,
+      "publish_elapsed_s": 0.36598103772848845,
+      "sample_id": "filmbench:340376cd66757b31de3d",
+      "sha256": "4770f828203d35c1edabfa1f10091f3f1b20eab8dcfd70afdcef4cf4bcd76cfb",
+      "size_bytes": 7972683,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 16.678893608041108,
+      "elapsed_s": 17.98374632978812,
+      "network_bytes": 17425973,
+      "publish_elapsed_s": 1.3010714491829276,
+      "sample_id": "filmbench:9459149bde0bde25d0ba",
+      "sha256": "e6384c42cfc9e4d15be34e0740c90b83209868e6769f922cd7cd969bf6d717ce",
+      "size_bytes": 17425973,
+      "state": "published_atomically"
+    },
+    {
+      "elapsed_s": 0.38403206691145897,
+      "network_bytes": 0,
+      "sample_id": "filmbench:b095e3008bb488564441",
+      "sha256": "0bdf2fa7e0ae528e345c90b95832cb981a46772ce83053fb9f057f3c26257b69",
+      "size_bytes": 29054434,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.00634305365383625,
+      "network_bytes": 0,
+      "sample_id": "filmbench:0327daf07e05d9d38066",
+      "sha256": "94fa747cb800248ab5ae8a386f746b524253b175ff17e52129e6ca916b8b8d0e",
+      "size_bytes": 15552740,
+      "state": "deferred_primary_inflight"
+    },
+    {
+      "elapsed_s": 0.38455116003751755,
+      "network_bytes": 0,
+      "sample_id": "filmbench:338fba7b56ced00a4c8c",
+      "sha256": "1a90b3538dd5573537f1744056ece15f7d849ec5d34ca4e53f033296ba1bd0e5",
+      "size_bytes": 29257049,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.27909007063135505,
+      "network_bytes": 0,
+      "sample_id": "filmbench:90882b0969d8e94f8b19",
+      "sha256": "5d03e297161af36b6a3cce29278a47fa3ba3cb9d5f180d377f84dbc4dc6c27ed",
+      "size_bytes": 14328628,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.009797107893973589,
+      "network_bytes": 0,
+      "sample_id": "filmbench:f8627c25d67893186f67",
+      "sha256": "bb401d8d9e28269324984adaa579a6c09c620ddf5273ad244c7c954fe278cb07",
+      "size_bytes": 26323903,
+      "state": "deferred_primary_inflight"
+    },
+    {
+      "elapsed_s": 0.21005174843594432,
+      "network_bytes": 0,
+      "sample_id": "filmbench:5d1f3d971955c6d742fa",
+      "sha256": "b31c9a0167020d20b2af1d01c6f3be4accb63d6edf1e0ef2a93162453a865f3d",
+      "size_bytes": 13750307,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.3182039391249418,
+      "network_bytes": 0,
+      "sample_id": "filmbench:7670dd78c5223892a9af",
+      "sha256": "b60ff67b47cb6c1d31760bddf75f01c03c051b694e86edde7d385473f78c32a4",
+      "size_bytes": 21581262,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.36109968600794673,
+      "network_bytes": 0,
+      "sample_id": "filmbench:b2a9a84567f340ebc191",
+      "sha256": "09d81dde062772d8309d287aca8271a7f226dac3093f340ff18bb5af19470208",
+      "size_bytes": 10302108,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.2556024370715022,
+      "network_bytes": 0,
+      "sample_id": "filmbench:5c7a15598f9b3cd9d665",
+      "sha256": "29332bc0464ff008695bf5b744b4e9644c10682662c663ef61f5e83a01243f80",
+      "size_bytes": 19092902,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.12358456617221236,
+      "network_bytes": 0,
+      "sample_id": "filmbench:9a90b1322500daa76b4c",
+      "sha256": "47591c2873ebaddaa8b16d81a4515685a5e67847ca3c3675872c212ce98554cc",
+      "size_bytes": 7372637,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.013091024942696095,
+      "network_bytes": 0,
+      "sample_id": "filmbench:2ac85b2cc0af2b33d57e",
+      "sha256": "f127895685776f4e9fbe0f3f623e1e4e9ad89d669cae5f6dd7668cdff9e2dca7",
+      "size_bytes": 23459660,
+      "state": "deferred_primary_inflight"
+    },
+    {
+      "elapsed_s": 0.16854660725221038,
+      "network_bytes": 0,
+      "sample_id": "filmbench:962753d25e37cb02b11e",
+      "sha256": "481a5a8441ab4d8d4aaa3c411690ec40bdc10853aa8788e0e3e5aad506911572",
+      "size_bytes": 11466580,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.17968844529241323,
+      "network_bytes": 0,
+      "sample_id": "filmbench:c2185b62e5f7ef117d77",
+      "sha256": "8a1d7b71fc303964598c2b5f2e91bce356848aee87ca00172e44e0e164151323",
+      "size_bytes": 12223795,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.11651278799399734,
+      "network_bytes": 0,
+      "sample_id": "filmbench:5a7062725348597e5142",
+      "sha256": "a5e70189b1c7738dd895355f89234b8934885e6e66a6908ed0579b5632c96bb8",
+      "size_bytes": 6930385,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.9208907559514046,
+      "network_bytes": 0,
+      "sample_id": "filmbench:ade3de58932e80a58263",
+      "sha256": "0b8a789a699f52236f48532147e2e35c1d21c2a61e942bec3efad61a66391ed6",
+      "size_bytes": 23746995,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.2375468430109322,
+      "network_bytes": 0,
+      "sample_id": "filmbench:d554b547ad44b8219180",
+      "sha256": "57d0c091d714cb7b13596e4ff34042b7aac9ca1341ffad0c051661bedf3199d9",
+      "size_bytes": 11059735,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.23151009902358055,
+      "network_bytes": 0,
+      "sample_id": "filmbench:d6bc4a061b58a95aca64",
+      "sha256": "b8599f9ed7154f0ec5bea2215182e9431413f693bb9e891520e20472b1258cb8",
+      "size_bytes": 13109688,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.23541375901550055,
+      "network_bytes": 0,
+      "sample_id": "filmbench:b8df7bec0ab9421c83b3",
+      "sha256": "3a3bf07bdcbc5923aeec78546ff4ab106cad27905422f5f5167f391ccf0a264c",
+      "size_bytes": 8029443,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.5782586797140539,
+      "network_bytes": 0,
+      "sample_id": "filmbench:8d2a657c678d3204c8a9",
+      "sha256": "c46320cadd16e9647595d748106ceb5bfd0947fbc4eefc3130ce36dcf51b6c6c",
+      "size_bytes": 25601691,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.1426686611957848,
+      "network_bytes": 0,
+      "sample_id": "filmbench:9333c23b769befb8c6b6",
+      "sha256": "690b6670618df45e6f4eb4f0287eb6d00c026badb3fcc047e1ab2055ebbe077b",
+      "size_bytes": 8609594,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.37404046300798655,
+      "network_bytes": 0,
+      "sample_id": "filmbench:dfb25522e13869373725",
+      "sha256": "69467c8b0255935b1206e3353b5db7b036d4663c1e9798532e58c826229484e6",
+      "size_bytes": 28309059,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.19591535022482276,
+      "network_bytes": 0,
+      "sample_id": "filmbench:ebdd29ebcf182d1e8fbf",
+      "sha256": "6175c3bcc8c8597ad3c017780cd3997039a1adb27ae30aef4b2bef66d184641b",
+      "size_bytes": 9866424,
+      "state": "existing_verified"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 415.21513924887404,
+      "elapsed_s": 415.8371896687895,
+      "network_bytes": 13911802,
+      "publish_elapsed_s": 0.6081745638512075,
+      "sample_id": "filmbench:b656e857b9de40b8e6a3",
+      "sha256": "5a836ae466e12a9fb93e4d4d23ca539a216a2335c55b960edd3652754d1fb19b",
+      "size_bytes": 13911802,
+      "state": "published_atomically"
+    },
+    {
+      "elapsed_s": 0.22806097101420164,
+      "network_bytes": 0,
+      "sample_id": "filmbench:8dd4f4a6dd1174f022d7",
+      "sha256": "f60a60ef72b3110cc74c024c58b55b49b2b743e5512bd2c2a1d84938dc396efd",
+      "size_bytes": 14589708,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.20739698503166437,
+      "network_bytes": 0,
+      "sample_id": "filmbench:5c90fb9b6e7da5acca65",
+      "sha256": "d71d6626fa00c400b7f2f77776a0ceef849f083f203d4c8acdd9c7f375a2dd6e",
+      "size_bytes": 8041878,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.4191762222908437,
+      "network_bytes": 0,
+      "sample_id": "filmbench:cb03eb894f636913d3fd",
+      "sha256": "b9c1b31d081dfaa5fa2f4d998ba5469d57a373477eb2eb94690aab85b9d86150",
+      "size_bytes": 15528461,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.3367968122474849,
+      "network_bytes": 0,
+      "sample_id": "filmbench:a37163488cc0cba94f9f",
+      "sha256": "414c53324d5850b043c1fbb58d7eb3989975508973463ea401014e8fe1685e4d",
+      "size_bytes": 7689488,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.38029018603265285,
+      "network_bytes": 0,
+      "sample_id": "filmbench:aa8cfac83e460cb74a44",
+      "sha256": "9c6de402dcfdada7c77b9a3970266722f62fd1df470050d1f549bdd3077be43e",
+      "size_bytes": 24577536,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.49640512792393565,
+      "network_bytes": 0,
+      "sample_id": "filmbench:18201df08df62ffb3577",
+      "sha256": "7597e7bcc4f9a16a90501d8d6f9f201f3a6bfcba9fe6bb06c459d58ae12a3f1d",
+      "size_bytes": 9664486,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.4286715993657708,
+      "network_bytes": 0,
+      "sample_id": "filmbench:67d827c5d201e301786b",
+      "sha256": "37352b3d917b40a0047fd8b11323b2254c33f83d71c55a2a8ef63f4fc87725f8",
+      "size_bytes": 26431490,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.3169638207182288,
+      "network_bytes": 0,
+      "sample_id": "filmbench:520fa8782c96b8718aa8",
+      "sha256": "5b6f78494faa7ac84285bc95eac5d22899acf4b96a881b24907807dc1c31ed1f",
+      "size_bytes": 12226581,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.25121981045231223,
+      "network_bytes": 0,
+      "sample_id": "filmbench:0fb941cbfe35fad5fb5d",
+      "sha256": "49cf0cefe8741df9c311bc8a1f942d11f1a21745ff8b3f4e4c063369d31dcf37",
+      "size_bytes": 6740262,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.3702020226046443,
+      "network_bytes": 0,
+      "sample_id": "filmbench:72cd0492f0161e43809e",
+      "sha256": "c37ecd7f9cae898cbe725e05ba33b09d4a08ad5de29d8626960cf57633d548c2",
+      "size_bytes": 22778504,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.17292350018396974,
+      "network_bytes": 0,
+      "sample_id": "filmbench:d64166dfe587932fb405",
+      "sha256": "f4889d65aaab70b304611cd8584b0b5d0f4f8a4ad106f7cb6ad4143ea86b65a8",
+      "size_bytes": 7805668,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.2684724307619035,
+      "network_bytes": 0,
+      "sample_id": "filmbench:857e7be047467b28b002",
+      "sha256": "faeca0e153eae635f85d8ec161ad1a4ec41c5823577519eefd9456e1cb9da098",
+      "size_bytes": 10548855,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.2952686343342066,
+      "network_bytes": 0,
+      "sample_id": "filmbench:5e797731e49fa7b2d404",
+      "sha256": "cf68d51a4e670cb89caf5aebaf9a9a8598cf7581c5fd1af5ecbbde2f9efb43e9",
+      "size_bytes": 9252939,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.35533424792811275,
+      "network_bytes": 0,
+      "sample_id": "filmbench:cbd0c170b79fa13e0ac4",
+      "sha256": "9aebd6f578718367c8f02fed72f290fe0b5246aafdf820e78c881d9a08116961",
+      "size_bytes": 7972560,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.30114544415846467,
+      "network_bytes": 0,
+      "sample_id": "filmbench:95cec911b794ee9063eb",
+      "sha256": "ba8fc4c5bd8e327eb984c11ebee07c0739d0ef171abeee72cf8230a93f5a52ce",
+      "size_bytes": 17985656,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.3586592120118439,
+      "network_bytes": 0,
+      "sample_id": "filmbench:0a1da88717e194910b3d",
+      "sha256": "87e79f4496ffc4530ec537da7d49460e6562034f5a46801bf5ddb0dffc1cab75",
+      "size_bytes": 11922657,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.3020914508961141,
+      "network_bytes": 0,
+      "sample_id": "filmbench:e191d2f6a31ff8ea160a",
+      "sha256": "15f55fc4cb58f95c4f891f00dc5c8d6eb6bca9ef8e855d80d12ae82d29785a0d",
+      "size_bytes": 15635348,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.26871142303571105,
+      "network_bytes": 0,
+      "sample_id": "filmbench:66a8b2bc15487e74e258",
+      "sha256": "72906b83d375175f9ddbb511e4bfbc764bc058c9d4a230f09fd44ae445157f8c",
+      "size_bytes": 17323572,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.17481852089986205,
+      "network_bytes": 0,
+      "sample_id": "filmbench:87f938edc8574e081483",
+      "sha256": "bae10cb2e32b9bc2c713d766b7e5a05c9b05dbaad53e9b936f486adc12761323",
+      "size_bytes": 8286256,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.15185638796538115,
+      "network_bytes": 0,
+      "sample_id": "filmbench:db10e0bb58f518afea8d",
+      "sha256": "3768b5b2c351d91f0ad09d6798462725e41be853c6e81ab20928477e352b55cb",
+      "size_bytes": 10966470,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.10180609906092286,
+      "network_bytes": 0,
+      "sample_id": "filmbench:f2e506d37e60fdb0f3cd",
+      "sha256": "72cfe3024e65f40ce8b5ff0e1c44176fe30a17402b29d872cd66b48ff89ca047",
+      "size_bytes": 6346926,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.9239350412972271,
+      "network_bytes": 0,
+      "sample_id": "filmbench:f518571d74ce038f9857",
+      "sha256": "74ad59e35af1690997270efc02ec67caea2adb9e7e42c52d6e6815ddef80dbb2",
+      "size_bytes": 8011450,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.16850175336003304,
+      "network_bytes": 0,
+      "sample_id": "filmbench:d2247c0131ef71c2c1b5",
+      "sha256": "c8eee129e4bb6afbc2b439f4a2e65f5f10948482656149eb3ad126419bb1b0e5",
+      "size_bytes": 9013365,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.4217819622717798,
+      "network_bytes": 0,
+      "sample_id": "filmbench:30cd93cb091c9d6650d0",
+      "sha256": "50bc448ea04ec122c479890be32a8345aac9e3ebacefc259daa05e2fdeaec013",
+      "size_bytes": 19510073,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.43865696201100945,
+      "network_bytes": 0,
+      "sample_id": "filmbench:33de7cb881557ab1a0fa",
+      "sha256": "c6aea32149eaf494d283eb947ebc5d8506a0442287bda55003e4538fbe3d3bc0",
+      "size_bytes": 17713671,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.5984611888416111,
+      "network_bytes": 0,
+      "sample_id": "filmbench:1b5d74a1c950ccc666b0",
+      "sha256": "3b9f822fc92fa3274c15e9f0971aa739fd760732e9068078a33546831c39a7a6",
+      "size_bytes": 32534698,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.26297962572425604,
+      "network_bytes": 0,
+      "sample_id": "filmbench:559d55e1ec2c7052741e",
+      "sha256": "e808649d4051d1b800aa3ded71e8cf1be0057f59179bd817c32e2122f01660cf",
+      "size_bytes": 13015352,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.5402788491919637,
+      "network_bytes": 0,
+      "sample_id": "filmbench:8e5fc23d740621bdef84",
+      "sha256": "4278c404e9a84e0f499b1279464d7759cf39b4f32291aae9e012e4fecb86f927",
+      "size_bytes": 26334456,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.2767556617036462,
+      "network_bytes": 0,
+      "sample_id": "filmbench:82dca59c73eb656f6771",
+      "sha256": "5314a767c6d3fd3d573ee2e6f315553f9f4e9fb577411077c85cbc0c7e774e69",
+      "size_bytes": 12087430,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.11808947287499905,
+      "network_bytes": 0,
+      "sample_id": "filmbench:ee52dfd4b51fa9e7149d",
+      "sha256": "770e6bd7aae1d6cc75112514ea6aaffa0b84e990ac3e121e37bbcbfe148fceba",
+      "size_bytes": 7137065,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.3433340541087091,
+      "network_bytes": 0,
+      "sample_id": "filmbench:e99a9243ba9949810c18",
+      "sha256": "591dc491bfbda261bb02bdf42dabf1e0bfaef2386c5ddf3bdd0398f8cf365a13",
+      "size_bytes": 16796116,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.6149551132693887,
+      "network_bytes": 0,
+      "sample_id": "filmbench:8bc3c37335befe128bb0",
+      "sha256": "ca11b6a1c49d96b538730541100c31d9d7316bf23ad4dba2fd91bcc9435818da",
+      "size_bytes": 29865787,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.40873279701918364,
+      "network_bytes": 0,
+      "sample_id": "filmbench:a2c820a6f5da5df8cf62",
+      "sha256": "3039c8f2b2b321cef51a8a7a382d9ef25ad3b65b412e98cbfc8bf074167f912f",
+      "size_bytes": 17267152,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.25806321389973164,
+      "network_bytes": 0,
+      "sample_id": "filmbench:5742c371110177c5fe7f",
+      "sha256": "59e05332c4a9604429a209616dda054fcfd3ace4609c23a34b99a597215aa6fe",
+      "size_bytes": 8767173,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.2503200611099601,
+      "network_bytes": 0,
+      "sample_id": "filmbench:87e3e437a793546e6d79",
+      "sha256": "7ab36ccaeeee0017c7d83757587311800c89c85de48f469da9450fe818b31851",
+      "size_bytes": 12249854,
+      "state": "existing_verified"
+    },
+    {
+      "elapsed_s": 0.35235496796667576,
+      "network_bytes": 0,
+      "sample_id": "filmbench:f1e85443fe021e618508",
+      "sha256": "50dc0e19612cd994c4d1c52205fbb15248b7d84080e9ce828eca58200e02cdfe",
+      "size_bytes": 6508647,
+      "state": "existing_verified"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 135.86814336199313,
+      "elapsed_s": 136.3502933299169,
+      "network_bytes": 13160596,
+      "publish_elapsed_s": 0.4783560265786946,
+      "sample_id": "filmbench:21af5ac89fdfdac91e41",
+      "sha256": "f51a7fddf4a259ccc6e431c1e357f4cbd97d60139f554c26808ee0aa07061bd1",
+      "size_bytes": 13160596,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 352.7579413847998,
+      "elapsed_s": 353.69379026209936,
+      "network_bytes": 16841846,
+      "publish_elapsed_s": 0.9310783110558987,
+      "sample_id": "filmbench:918c5b22252130bee71f",
+      "sha256": "97c0fb5e54c2ecd902089a7f7a80cbeba96eb57f3d6494857a8b41fdf342c43d",
+      "size_bytes": 16841846,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 129.4670030460693,
+      "elapsed_s": 129.9579426208511,
+      "network_bytes": 9170085,
+      "publish_elapsed_s": 0.4870769567787647,
+      "sample_id": "filmbench:52a09d93eaea1eade8e7",
+      "sha256": "6edeaee8c2e50f5f4dc3dbd77a19263e473b2acbacdc9bcac8a84a0fadad518b",
+      "size_bytes": 9170085,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 264.99291588785127,
+      "elapsed_s": 266.1671020872891,
+      "network_bytes": 20948740,
+      "publish_elapsed_s": 1.168658055830747,
+      "sample_id": "filmbench:2a12c274c9a48e440ffd",
+      "sha256": "70eb95552acd83c439168893222f6bf6045d4652ea5ae4a6b0cbdb41a3928b02",
+      "size_bytes": 20948740,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 173.35317592322826,
+      "elapsed_s": 174.35395285626873,
+      "network_bytes": 15721646,
+      "publish_elapsed_s": 0.9957282128743827,
+      "sample_id": "filmbench:305e0ba7e2655cbcd2b5",
+      "sha256": "b7c62ec35d9f83b6b44dceb720545deb3638660337ace701cf11a9b946b8ea9d",
+      "size_bytes": 15721646,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 306.03698198404163,
+      "elapsed_s": 306.39212585426867,
+      "network_bytes": 8027576,
+      "publish_elapsed_s": 0.35107965022325516,
+      "sample_id": "filmbench:086f6ccbaad054576f89",
+      "sha256": "a9b693689afaa58fb7859e9a43fb87ecd907ed862865b7994629a92b7d0fdb99",
+      "size_bytes": 8027576,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 626.3141948902048,
+      "elapsed_s": 627.3385372571647,
+      "network_bytes": 29687524,
+      "publish_elapsed_s": 1.0189961083233356,
+      "sample_id": "filmbench:db26db047c4329034cdd",
+      "sha256": "43439cc3bb888277a525d54520c5f3c7adc71786c5b12e1102be68fcc4b7d5cb",
+      "size_bytes": 29687524,
+      "state": "published_atomically"
+    },
+    {
+      "attempts": 1,
+      "download_elapsed_s": 383.7805222389288,
+      "elapsed_s": 385.14817273197696,
+      "network_bytes": 33379980,
+      "publish_elapsed_s": 1.3621322372928262,
+      "sample_id": "filmbench:f302d5b17eb94c743a99",
+      "sha256": "fd3fcc9087aae98029715dbeee502fcd066772dc0f15264deaed95992731e332",
+      "size_bytes": 33379980,
+      "state": "published_atomically"
+    }
+  ],
+  "started_at_utc": "2026-12-09T13:18:41.940281+00:00",
+  "state": "partial",
+  "successful_network_bytes": 694916785,
+  "updated_at_utc": "2026-12-09T13:33:41.970733+00:00",
+  "verified_video_bytes": 1507737091,
+  "workers": 12
+}

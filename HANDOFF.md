@@ -4,6 +4,26 @@
 
 ## 最后已知状态与当前限制
 
+**约 2026-12-09 14:00 UTC 最新检查点：** r2 在 13:52:50 UTC、6.31 秒时的失败已经定位为探测脚本缺陷：同一进程先导入 `pip` 后导入 Torch，触发 Triton → setuptools → `_distutils_hack` 的 AssertionError。证据为 `deployment_evidence/resume-r2/python-probe-failures.json`，与 [PyPA setuptools #3621](https://github.com/pypa/setuptools/issues/3621) 描述的导入顺序问题一致；不能把早先通用“无兼容栈”报错解释成已证明硬件故障。修复移除进程内 pip 导入，改用 `importlib.util.find_spec('pip')` 仅检查可用性，不导入 pip，保留 GPU/CUDA/BF16 检查，r3 正常 NAS 入口实跑尚待确认。没有新 GPU 预测，也尚未转存尾部五视频或恢复模型。
+
+r3 实现已定版：源码包 `expanded-resume-r3-source.zip` 为 240,823 字节，SHA256 `9ff22c0226bbcfef47dfc504c28b07aede4305f2911f8566674e5a7e1f6db002`；入口 `launch_resume_r3_20261209.sh` 为 4,863 字节，SHA256 `38e456b3a37f8c721edaf222afe0e6732e9e03518399fdd08a26b784df8a6120`。完整身份见 `deployment_evidence/resume-r3-package.json`。mock 单元回归已通过，尚无 GPU 成功；旧 r2 入口已备份改名，源码包和 r3 入口已上传并完整回读核验 SHA；同一 `wnmgWA` 的正常 NAS 分派入口已提交，实际执行仍待确认。
+
+`launch-failed-restarts.log` 显示 `wnmgWA` 的失败 worker 被重复启动，已有源码路径检查拒绝重复入口；不要把这些重启记作成功恢复，也不要移除保护来掩盖旧失败。旧 GPU `Zrm7EN` 已于约 14:06 UTC 确认释放。CPU `wLge4J` 已于约 14:00 UTC 在 UI 确认释放，最终费用未核实，不能由 0.00 界面值声称免费。
+
+r1 于 13:29:59 UTC 因数据准备 2,700 秒超时失败（124）；原监督器同刻 `session_finished`，`first_exit_code=0`、`comparison_exit_code=1`、`repair_exit_code=1`、`release_required=true`，见 `deployment_evidence/resume-r2/original-session-final.json`。Film CPU 最终 95/100：40 新保存、55 复用、3 延后、2 截止错误；网络中位 107.22 秒、NAS 保存中位 0.987 秒。旧 `Zrm7EN` 已于约 14:06 UTC 确认释放；CPU `wLge4J` 和 `PYbkNV` 均已确认释放。
+
+新实例 **`wnmgWA`** 已确认创建并实际启动过 bootstrap：1 区 A4000 16GB、driver 580、8 vCPU、60 GB RAM、200 GB SSD、¥1.35/小时，所选镜像名为 PyTorch 2.6 / CUDA 12.4 / Python 3.11。**原探测因 pip/Torch 导入顺序缺陷失败，修复后仍须重新通过 GPU 检查，不能由镜像名称或代码修改替代实测。** 模型恢复和推理未开始；两个 GPU 上相同的 `/root` 路径不代表共享 SSD。
+
+r2 源码包 `expanded-resume-r2-source.zip` 为 240,417 字节、55 文件，SHA256 `c58ebf823e91a86b89f2a918c4b9a7d9760e081d5988a79ae6a7dc9d79a8157a`；入口 `launch_resume_r2_20261209.sh` 为 1,611 字节，SHA256 `a4598d7e198b4c4c1b5dc79faa6f2dace8a80458be8d07bb5cbc7c5f7affad8b`。两者已从网盘回读校验。固定文件清单和三个新脚本指纹以 `deployment_evidence/resume-r2-package.json` 为准，不修改已投放包的身份记录。
+
+最后五条 FilmBench 已在本地从官方公开源完整下载并核验：128,866,985 字节、27.20 秒；文件身份与持久文件 ID 记录在 `deployment_evidence/film-tail-library-sources.json`。完整私有传输描述已另传网盘 `film-tail-library.ready.json`，有效期至 **14:42:47 UTC**，绝不能提交 Git 或展示其中签名地址。bootstrap 设计由可选原有助手在安装小依赖之前转存五文件，但本次在镜像兼容探测失败后没有执行到转存；实际 NAS 成功须有收据，不能写成 300 条已完整。
+
+冷启动从 NAS 恢复 Defaker 和 Native 权重、使用离线 Native 源码、复用镜像 Torch，Tuna 仅安装小环境依赖；不重新从 HF 拉取模型权重或安装 Torch。预算：内层工作 14,280 秒加 60 秒清理、每模型 baseline 3,000 秒、每模型复检 5,400 秒、外层冷启动 18,000 秒。保留 r1 目录，写入新 `expanded-20261209-ms-03-r2/`，bootstrap 状态/日志为 `resume-bootstrap-r2/status.json`、`resume-bootstrap-r2/logs/`，顶层 `resume-r2-launch.log`。不同阶段仍受全局预算约束，不能据预算承诺全部完成。
+
+旧 GPU 约 6.5 GB 环境快照曾被**自动审批拒绝**，原因是暂停未知运行进程的风险；已取消，未创建快照。不得重试或通过其他接口绕过该拒绝。当前合法续接采用新 GPU 冷启动，不依赖快照。
+
+以下 r1 和 CPU 早期状态仅为历史证据，当前状态以上述 r2 检查点为准。
+
 **13:20:02 UTC 最新检查点：** FilmBench 辅助任务已从 13:18:41.940281 UTC 实际执行，80.36 秒时 `state=staging`、6/100 已验证、0 错误、`successful_network_bytes=100210058`、`verified_video_bytes=100210058`。完整动作收据未完成，不把 6 条直接计作全部新增。主 GPU `Zrm7EN` 的原 `expanded-r1` 最后仍为 13:11 UTC 的 227/300、0 个终止错误、新增预测 0 条；两个进程计数不能直接相加。辅助节点 `wLge4J` 为 1 区 4 vCPU / 16 GB / 40 GB，¥0.40/小时；旧 `PYbkNV` 已释放。
 
 主数据阶段 2,700 秒截止为 **13:29:57 UTC**，本轮总截止为 **14:37:53 UTC**。必须读状态与退出码，不能假定能按时完成。辅助进程完成数据也不等于原 GPU 已通过截止检查或自动重新进入推理。
@@ -36,7 +56,7 @@ Native 环境安装已成功，GPU 直连作者 Drive 地址曾连接 90 秒收�
 
 本轮一次修复已提交并执行，当前不是等待投放修复的阶段。先回读 `expanded-20261209-ms-03-r1/status.json` 与 `session-20261209-ms-03/status.json`，跟踪数据准备和 GPU 前向，勿重复租卡或重复提交。
 
-本地临时工作区曾被重置，旧 Native 权重和旧视频转运副本确曾丢失；上述 Native 新副本现已重新下载校验并转存云端，旧视频副本没有因此恢复。最新已确认远端 main 为 `dab1a95a9c7d2d78511afd917672cc4b34149362`。先前 `537450f4527dfc68a7e61a26eeaa60f4dc081630` 保存了模型转换与运行支持。本次新 FilmBench 源码、证据及文档尚待下一次统一提交；以实际远端为准。
+本地临时工作区曾被重置，旧 Native 权重和旧视频转运副本确曾丢失；上述 Native 新副本现已重新下载校验并转存云端，旧视频副本没有因此恢复。最新已确认远端 main 为 `acdeaf55a6364c0b4134de95c439417ee6a6f085`。r2 新源码、证据与本次文档尚待下一次提交；以实际远端为准。
 
 ## 最新实验要求与计数
 
@@ -74,14 +94,18 @@ Native 环境安装已成功，GPU 直连作者 Drive 地址曾连接 90 秒收�
 | 顶层启动日志 | `modelscope-third-launch.log` |
 | MS 下载、持久化、首 10 条 | `modelscope-baseline-20261209-ms-03/` |
 | 两模型共享 30 条比较 | `comparison-20261209-ms-03/` |
-| 新扩展修复状态与输出（模型传输完成、数据准备中） | `expanded-20261209-ms-03-r1/` |
+| r1 失败状态与历史输出（保留不改） | `expanded-20261209-ms-03-r1/` |
+| r2 计划输出（bootstrap 已失败、无新预测） | `expanded-20261209-ms-03-r2/` |
+| r2 已失败的冷启动状态与探测日志 | `resume-bootstrap-r2/status.json`、`resume-bootstrap-r2/logs/` |
+| r2 顶层启动日志 | `resume-r2-launch.log` |
+| 五条尾部视频私有传输描述（禁止 Git/展示地址） | `film-tail-library.ready.json` |
 | 监督器状态与分阶段日志 | `session-20261209-ms-03/` |
 | 已验证的持久 Defaker 模型 | `artifacts/models-ms/20261209-ms-03/defakerone2/` |
 | 已完整验证的持久 Native 分片索引 | `artifacts/models/native_scale_sharded/model.safetensors.index.json` |
 | GenBuster 首 10 条清单 | `artifacts/data/manifests/prestaged-genbuster10.jsonl` |
 | 已完整验证的共享 30 条清单 | `all-smoke30-verified.manifest.jsonl` |
 
-当前实例本地 SSD：
+新旧 GPU 各自的运行盘路径（不共享，r2 是否创建需回读）：
 `/root/ai-video-modelscope-runtime/20261209-ms-03/`
 
 其中 `project/` 是本轮代码，`venvs/defakerone2/` 和 `venvs/native-scale-comparison/` 是独立环境，`models/` 是推理使用的本地模型。释放实例前必须核验持久文件，不能把 SSD 当作网盘。
@@ -182,13 +206,13 @@ FilmBench 本轮已由 GPU 从 HF-Mirror 下载固定 10 条并按官方目录 h
 
 ## 后续操作顺序
 
-1. 查 `Zrm7EN` 与新辅助 CPU 节点 `wLge4J`。主 GPU 13:11 UTC 最后核验为 227/300、0 个终止错误、新增预测 0；先读新 FilmBench 辅助任务状态与主任务状态，特别核对 13:29:57 UTC 数据阶段截止。一次修复已执行，不重复提交；`PYbkNV` 已释放，无须再操作。
-2. 保留已经确认的 Defaker30 结果和九文件模型收据；不重复下载 Defaker，也不把重复推理算成新增预测。
-3. 读取 `comparison-20261209-ms-03/logs/native_weights.log` 与 `native_setup.log`。已知失败是 Drive 连接阶段 0 字节，不是显存不足、模型报错或权限验证码。
-4. 直接复用已完整校验并持久保存的 Native 分片索引，验证 Native 环境与 GPU 前向。不要重复下载权重，也不要使用已取消上传的 PTH 文件。
-5. 复用已验证的 GenBuster100、ViF100，先核实 FilmBench100 与原 GPU 的 300 条最终清单，再读后续推理阶段。辅助任务只新保存 30 条 ViF，不能把复用验证误记为 200 条新增下载。模型和数据文件到位仍不等于 600 条预测完成。
-6. 历史 smoke 目标为共享 30 条 × 2 模型 = 60 条，目前只有 Defaker 的 30 条有效结果。最新正式基线为 300 个不同视频 × 2 模型 = 600 条，须先扩大并校验清单；Native 缺失、运行错误和覆盖不足须如实报告，首批 10 条和预检不重复计数。
-7. 完整模型和结果确认持久保存后，显式释放不用的实例，不能把监督器退出当作停止计费。
+1. 读取 `wnmgWA` 的重启日志、r2 探测证据与后续 r3 状态。已知 pip/Torch 同进程导入顺序缺陷的修复代码待正常 NAS 入口验证；保留 GPU/CUDA/BF16 检查，不把失败 worker 重启或源码路径拒绝当作推理进度。
+2. 在私有传输有效期内核验五个 FilmBench 文件的真实 NAS staging 收据；不把本地下载成功直接当作云端完整。传输地址禁止写入 Git 或用户可见输出。
+3. 核对 r2 恢复权重、Torch 复用、小依赖环境与离线 Native 源码的收据，随后验证真实 GPU 前向；不重复下载模型，也不使用取消的 PTH 文件。
+4. 核对新锁定 300 条清单后读取 `expanded-20261209-ms-03-r2/` 的基线、复检及退出码。r1 已超时失败，不能改写其状态或把它当作仍等待推理。
+5. 复用已验证的 GenBuster100、ViF100、FilmBench95；前次 Film 辅助仅 40 条新增、55 条复用，缺少五条已另备，不能重复累加计数。
+6. 旧 GPU `Zrm7EN` 已于约 14:06 UTC 确认释放，无须再次操作；`wLge4J` 已于约 14:00 UTC 确认释放，`PYbkNV` 也已释放，无须重复操作。`wnmgWA` 仍有失败入口重启记录，回读 r3 实际修复状态。快照自动审批拒绝必须遵守，不重试或绕过。
+7. 历史 smoke 只有 Defaker30 结果。600 条新基线与全帧复检均未确认完成；缺失、错误和覆盖不足须如实报告。完成持久保存后显式释放不用的实例，不把脚本退出当作停止计费。
 
 如果控制环境再次中断，先从 GitHub 接手文件和网盘状态恢复，勿依赖临时工作区中的大文件。当前 ZIP 恢复只包括 32 个运行文件，其他仓库文件可通过 GitHub 获取。
 

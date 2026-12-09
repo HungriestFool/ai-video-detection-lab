@@ -1,0 +1,12 @@
+[
+  {
+    "python": "/root/miniconda3/envs/myconda/bin/python",
+    "returncode": 1,
+    "diagnostic_tail": "b/python3.11/site-packages/triton/runtime/jit.py\", line 12, in <module>\n    from ..runtime.driver import driver\n  File \"/root/miniconda3/envs/myconda/lib/python3.11/site-packages/triton/runtime/driver.py\", line 1, in <module>\n    from ..backends import backends\n  File \"/root/miniconda3/envs/myconda/lib/python3.11/site-packages/triton/backends/__init__.py\", line 50, in <module>\n    backends = _discover_backends()\n               ^^^^^^^^^^^^^^^^^^^^\n  File \"/root/miniconda3/envs/myconda/lib/python3.11/site-packages/triton/backends/__init__.py\", line 44, in _discover_backends\n    driver = _load_module(name, os.path.join(root, name, 'driver.py'))\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/root/miniconda3/envs/myconda/lib/python3.11/site-packages/triton/backends/__init__.py\", line 12, in _load_module\n    spec.loader.exec_module(module)\n  File \"/root/miniconda3/envs/myconda/lib/python3.11/site-packages/triton/backends/amd/driver.py\", line 7, in <module>\n    from triton.runtime.build import _build\n  File \"/root/miniconda3/envs/myconda/lib/python3.11/site-packages/triton/runtime/build.py\", line 8, in <module>\n    import setuptools\n  File \"/root/miniconda3/envs/myconda/lib/python3.11/site-packages/setuptools/__init__.py\", line 22, in <module>\n    import _distutils_hack.override  # noqa: F401\n    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/root/miniconda3/envs/myconda/lib/python3.11/site-packages/_distutils_hack/override.py\", line 1, in <module>\n    __import__('_distutils_hack').do_override()\n  File \"/root/miniconda3/envs/myconda/lib/python3.11/site-packages/_distutils_hack/__init__.py\", line 89, in do_override\n    ensure_local_distutils()\n  File \"/root/miniconda3/envs/myconda/lib/python3.11/site-packages/_distutils_hack/__init__.py\", line 76, in ensure_local_distutils\n    assert '_distutils' in core.__file__, core.__file__\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: /root/miniconda3/envs/myconda/lib/python3.11/distutils/core.py\n"
+  },
+  {
+    "python": "/root/miniconda3/bin/python",
+    "returncode": 1,
+    "diagnostic_tail": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\nModuleNotFoundError: No module named 'torch'\n"
+  }
+]
