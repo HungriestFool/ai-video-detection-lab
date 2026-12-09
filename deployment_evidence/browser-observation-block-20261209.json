@@ -1,0 +1,31 @@
+{
+  "observed_date": "2026-12-09",
+  "state": "browser_observation_blocked",
+  "last_verified_bootstrap_stage": "film_tail_library",
+  "last_verified_bootstrap_state": "running",
+  "last_verified_bootstrap_at_utc": "2026-12-09T14:19:42.600368+00:00",
+  "last_tail_receipt_at_utc": "2026-12-09T14:18:00.139483+00:00",
+  "last_tail_verified": 4,
+  "tail_expected": 5,
+  "tail_results": [
+    "2 existing_verified",
+    "2 published_atomically from Library"
+  ],
+  "pending_sample_id": "filmbench:0d8c9743d43de449d01f",
+  "pending_file": "KlingV3_t2v-362.mp4",
+  "pending_size_bytes": 39784132,
+  "pending_sha256": "d8e466c1de79580c7ecb1f5da146249fa6b73f3ab0dd39e49535ac07442d2a84",
+  "native_browser_upload_submitted": true,
+  "native_browser_upload_completion_confirmed": false,
+  "browser_errors": [
+    "Download wait timeout",
+    "Page.getFrameTree timeout",
+    "DOMSnapshot.captureSnapshot timeout",
+    "Reload explicitly rejected by browser URL security policy: current requested protocol not allowed; allowed HTTP/HTTPS."
+  ],
+  "policy_action": "Stopped controlling the blocked page; no alternate interface, raw command, or network workaround attempted after explicit denial.",
+  "active_instance_last_verified": "w0GMk4",
+  "new_predictions_verified": 0,
+  "remote_task_stop_sent": false,
+  "user_handoff_needed": true
+}

@@ -16,8 +16,15 @@
     },
     {
       "id": "wnmgWA",
+      "released_ui_confirmed": true,
+      "reason": "Known-failed r3 task was paused through normal platform UI, preserving free temporary snapshot for restore.",
+      "approximately_utc": "14:14"
+    },
+    {
+      "id": "w0GMk4",
       "released_ui_confirmed": false,
-      "reason": "Same instance retained for r3 ordinary startup after failed r2."
+      "approximately_utc": "14:17",
+      "reason": "Normal restore from wnmgWA snapshot; last UI running, r4 running/film_tail_library at14:19:42. Later observation blocked. No stop command sent."
     }
   ],
   "final_billing_verified": false

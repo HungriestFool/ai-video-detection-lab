@@ -4,15 +4,27 @@
 
 ## 最后已知状态与当前限制
 
-**约 2026-12-09 14:00 UTC 最新检查点：** r2 在 13:52:50 UTC、6.31 秒时的失败已经定位为探测脚本缺陷：同一进程先导入 `pip` 后导入 Torch，触发 Triton → setuptools → `_distutils_hack` 的 AssertionError。证据为 `deployment_evidence/resume-r2/python-probe-failures.json`，与 [PyPA setuptools #3621](https://github.com/pypa/setuptools/issues/3621) 描述的导入顺序问题一致；不能把早先通用“无兼容栈”报错解释成已证明硬件故障。修复移除进程内 pip 导入，改用 `importlib.util.find_spec('pip')` 仅检查可用性，不导入 pip，保留 GPU/CUDA/BF16 检查，r3 正常 NAS 入口实跑尚待确认。没有新 GPU 预测，也尚未转存尾部五视频或恢复模型。
+**观察受阻前的最新实证：** r4 已实际执行；`deployment_evidence/resume-r4/bootstrap-status-1419.json` 在 14:19:42.600368 UTC 为 `state=running`、`stage=film_tail_library`、elapsed 120.1 秒。`film-tail-receipt-1421.json` 更新于 14:18:00 UTC，尾部 5 条已有 4 条验证，0 已记录错误，仍 transferring。随后浏览器观察链路失效并被明确安全策略拒绝，当前云端任务真实进度未知，不能断言已失败或已停止。新 GPU 预测尚无经回读核验的结果。
 
-r3 实现已定版：源码包 `expanded-resume-r3-source.zip` 为 240,823 字节，SHA256 `9ff22c0226bbcfef47dfc504c28b07aede4305f2911f8566674e5a7e1f6db002`；入口 `launch_resume_r3_20261209.sh` 为 4,863 字节，SHA256 `38e456b3a37f8c721edaf222afe0e6732e9e03518399fdd08a26b784df8a6120`。完整身份见 `deployment_evidence/resume-r3-package.json`。mock 单元回归已通过，尚无 GPU 成功；旧 r2 入口已备份改名，源码包和 r3 入口已上传并完整回读核验 SHA；同一 `wnmgWA` 的正常 NAS 分派入口已提交，实际执行仍待确认。
+**数据当前覆盖为 299/300 个唯一视频已获完整验证收据：GenBuster100、ViF100、FilmBench99/100。** FilmBench 的 95 条历史 CPU 收据与尾部 4 条收据按固定目录合并去重，恰好 99 个唯一条目，仅缺 Kling362；证据为 `deployment_evidence/resume-r4/combined-film-receipts.json`。这不等于最终 300 条运行清单已核验，也不等于模型已完成推理。
 
-`launch-failed-restarts.log` 显示 `wnmgWA` 的失败 worker 被重复启动，已有源码路径检查拒绝重复入口；不要把这些重启记作成功恢复，也不要移除保护来掩盖旧失败。旧 GPU `Zrm7EN` 已于约 14:06 UTC 确认释放。CPU `wLge4J` 已于约 14:00 UTC 在 UI 确认释放，最终费用未核实，不能由 0.00 界面值声称免费。
+尾部四条：Kling512、Kling219 为 existing_verified；Kling475 为新增转存 9.244 秒；Seedance482 为新增转存 17.251 秒。缺少 Kling362 的完成记录，文件为 `video/KlingV3/KlingV3_t2v-362.mp4`，sample_id `filmbench:0d8c9743d43de449d01f`，39,784,132 字节，官方 SHA256 `d8e466c1de79580c7ecb1f5da146249fa6b73f3ab0dd39e49535ac07442d2a84`。约 14:23 已通过原生浏览器上传正确本地公开视频到对应网盘目录，但上传完成未确认；须以完整 SHA 收据判断，不能依赖预分配大小。
+
+**新的观察阻断：** 网盘读回/下载先出现 CDP 超时，刷新随后被显式安全策略拒绝，理由是当前请求 URL 协议不允许。根代理已停止页面控制，不得改用另一个浏览器、shell 代理或原始 CDP 绕过。证据 `deployment_evidence/browser-observation-block-20261209.json`；这与旧 Jupyter 阻断不同，不是云端 GPU 任务终止通知。Git 保存后按实际阻断安排接手，先读实时状态而非重复启动任务。
+
+资源最后确认：`w0GMk4` UI 运行中；旧 `wnmgWA` 已释放且保留 24 小时临时快照，`Zrm7EN`、`wLge4J`、`PYbkNV` 均已释放。当前 GPU 未被停止，应在实际任务终止、所需结果已持久化后核验清理。
+
+r3 的已确认失败保持不变：14:07:32 UTC、3.14 秒、failed/select_python；Torch 2.6.0+cu124 导入成功，torchvision_import 随后仍报 setuptools/distutils AssertionError。移除 pip 导入仅处理已知触发因素，不能声称唯一根因已经解决，也未证明硬件故障。
+
+r3 源码包 `expanded-resume-r3-source.zip` 为 240,823 字节，SHA256 `9ff22c0226bbcfef47dfc504c28b07aede4305f2911f8566674e5a7e1f6db002`；入口 `launch_resume_r3_20261209.sh` 为 4,863 字节，SHA256 `38e456b3a37f8c721edaf222afe0e6732e9e03518399fdd08a26b784df8a6120`。包和入口均已上传回读校验、旧 r2 入口已备份，正常 NAS 分派也已实际执行；结果是上述 r3 失败，不能把先前 mock 通过记成真实环境成功。
+
+r4 源码 `expanded-resume-r4-source.zip` 为 241,557 字节，SHA256 `1d74d31134157b58e1149ea5e570b9ac24d6e59f2ce9dce29290e014bf8d7d7d`；入口 5,000 字节，SHA256 `6aeb295f7e33ba939acdb2469c19b52b2b388da6e696ce96b8b0395db018bd92`。两者已回读校验，经正常恢复 UI 的 `bash /mnt/AI_Video_Lab_20261209/launch_resume_r4_20261209.sh` 实际执行；当前仅确认尾部转存已运行，不能当作后续兼容探测、模型加载或基线完成。
+
+`launch-failed-restarts.log` 保留旧 `wnmgWA` 失败 worker 重启与源码路径拒绝证据；其 r3 终止后已完成上述正常暂停/恢复。`wnmgWA`、旧 GPU `Zrm7EN` 以及 CPU `wLge4J`、`PYbkNV` 均已释放；目前需要追踪新恢复实例 `w0GMk4`。CPU 最终结算未核实，不能由界面 0.00 声称免费。
 
 r1 于 13:29:59 UTC 因数据准备 2,700 秒超时失败（124）；原监督器同刻 `session_finished`，`first_exit_code=0`、`comparison_exit_code=1`、`repair_exit_code=1`、`release_required=true`，见 `deployment_evidence/resume-r2/original-session-final.json`。Film CPU 最终 95/100：40 新保存、55 复用、3 延后、2 截止错误；网络中位 107.22 秒、NAS 保存中位 0.987 秒。旧 `Zrm7EN` 已于约 14:06 UTC 确认释放；CPU `wLge4J` 和 `PYbkNV` 均已确认释放。
 
-新实例 **`wnmgWA`** 已确认创建并实际启动过 bootstrap：1 区 A4000 16GB、driver 580、8 vCPU、60 GB RAM、200 GB SSD、¥1.35/小时，所选镜像名为 PyTorch 2.6 / CUDA 12.4 / Python 3.11。**原探测因 pip/Torch 导入顺序缺陷失败，修复后仍须重新通过 GPU 检查，不能由镜像名称或代码修改替代实测。** 模型恢复和推理未开始；两个 GPU 上相同的 `/root` 路径不代表共享 SSD。
+r2/r3 所用旧实例 **`wnmgWA`**（现已释放）曾实际启动 bootstrap：1 区 A4000 16GB、driver 580、8 vCPU、60 GB RAM、200 GB SSD、¥1.35/小时，所选镜像名为 PyTorch 2.6 / CUDA 12.4 / Python 3.11。**r2 存在 pip 导入触发风险；r3 移除后仍在 torchvision 导入处失败，完整原因未验证。Torch 导入成功不等于全部 GPU 检查通过，镜像名称或 mock 检查也不能替代实测。** 模型恢复和推理未开始；两个 GPU 上相同的 `/root` 路径不代表共享 SSD。
 
 r2 源码包 `expanded-resume-r2-source.zip` 为 240,417 字节、55 文件，SHA256 `c58ebf823e91a86b89f2a918c4b9a7d9760e081d5988a79ae6a7dc9d79a8157a`；入口 `launch_resume_r2_20261209.sh` 为 1,611 字节，SHA256 `a4598d7e198b4c4c1b5dc79faa6f2dace8a80458be8d07bb5cbc7c5f7affad8b`。两者已从网盘回读校验。固定文件清单和三个新脚本指纹以 `deployment_evidence/resume-r2-package.json` 为准，不修改已投放包的身份记录。
 
@@ -20,9 +32,9 @@ r2 源码包 `expanded-resume-r2-source.zip` 为 240,417 字节、55 文件，SH
 
 冷启动从 NAS 恢复 Defaker 和 Native 权重、使用离线 Native 源码、复用镜像 Torch，Tuna 仅安装小环境依赖；不重新从 HF 拉取模型权重或安装 Torch。预算：内层工作 14,280 秒加 60 秒清理、每模型 baseline 3,000 秒、每模型复检 5,400 秒、外层冷启动 18,000 秒。保留 r1 目录，写入新 `expanded-20261209-ms-03-r2/`，bootstrap 状态/日志为 `resume-bootstrap-r2/status.json`、`resume-bootstrap-r2/logs/`，顶层 `resume-r2-launch.log`。不同阶段仍受全局预算约束，不能据预算承诺全部完成。
 
-旧 GPU 约 6.5 GB 环境快照曾被**自动审批拒绝**，原因是暂停未知运行进程的风险；已取消，未创建快照。不得重试或通过其他接口绕过该拒绝。当前合法续接采用新 GPU 冷启动，不依赖快照。
+先前旧 GPU 约 6.5 GB 永久环境快照曾被自动审批以暂停未知进程风险拒绝，已取消且未创建。此次不同：已确认 r3 终止后，通过正常 UI 暂停 `wnmgWA` 生成 24 小时临时快照，再正常恢复成 `w0GMk4`；两段操作记录应分开保留，不能把本次成功记作此前被拒操作的重试成功。
 
-以下 r1 和 CPU 早期状态仅为历史证据，当前状态以上述 r2 检查点为准。
+以下 r1–r3 和 CPU 早期状态均为历史证据，当前资源与运行状态以上述 r4 恢复检查点为准。
 
 **13:20:02 UTC 最新检查点：** FilmBench 辅助任务已从 13:18:41.940281 UTC 实际执行，80.36 秒时 `state=staging`、6/100 已验证、0 错误、`successful_network_bytes=100210058`、`verified_video_bytes=100210058`。完整动作收据未完成，不把 6 条直接计作全部新增。主 GPU `Zrm7EN` 的原 `expanded-r1` 最后仍为 13:11 UTC 的 227/300、0 个终止错误、新增预测 0 条；两个进程计数不能直接相加。辅助节点 `wLge4J` 为 1 区 4 vCPU / 16 GB / 40 GB，¥0.40/小时；旧 `PYbkNV` 已释放。
 
@@ -56,7 +68,7 @@ Native 环境安装已成功，GPU 直连作者 Drive 地址曾连接 90 秒收�
 
 本轮一次修复已提交并执行，当前不是等待投放修复的阶段。先回读 `expanded-20261209-ms-03-r1/status.json` 与 `session-20261209-ms-03/status.json`，跟踪数据准备和 GPU 前向，勿重复租卡或重复提交。
 
-本地临时工作区曾被重置，旧 Native 权重和旧视频转运副本确曾丢失；上述 Native 新副本现已重新下载校验并转存云端，旧视频副本没有因此恢复。最新已确认远端 main 为 `acdeaf55a6364c0b4134de95c439417ee6a6f085`。r2 新源码、证据与本次文档尚待下一次提交；以实际远端为准。
+本地临时工作区曾被重置，旧 Native 权重和旧视频转运副本确曾丢失；Native 新副本已重新校验并转存 NAS。最新已确认远端 main 为 `d3f2a1d1436e77190e9a44c39e0261e60288977e`，tree 为 `d8c313d7e0e6b0d04b203934242be08cc648afdb`。r4 新代码和本次原因更正尚待下一次提交。
 
 ## 最新实验要求与计数
 
@@ -95,6 +107,7 @@ Native 环境安装已成功，GPU 直连作者 Drive 地址曾连接 90 秒收�
 | MS 下载、持久化、首 10 条 | `modelscope-baseline-20261209-ms-03/` |
 | 两模型共享 30 条比较 | `comparison-20261209-ms-03/` |
 | r1 失败状态与历史输出（保留不改） | `expanded-20261209-ms-03-r1/` |
+| r4 恢复启动待回读 | `resume-bootstrap-r4/status.json`、`resume-bootstrap-r4/logs/`、`expanded-20261209-ms-03-r4/` |
 | r2 计划输出（bootstrap 已失败、无新预测） | `expanded-20261209-ms-03-r2/` |
 | r2 已失败的冷启动状态与探测日志 | `resume-bootstrap-r2/status.json`、`resume-bootstrap-r2/logs/` |
 | r2 顶层启动日志 | `resume-r2-launch.log` |
@@ -206,12 +219,12 @@ FilmBench 本轮已由 GPU 从 HF-Mirror 下载固定 10 条并按官方目录 h
 
 ## 后续操作顺序
 
-1. 读取 `wnmgWA` 的重启日志、r2 探测证据与后续 r3 状态。已知 pip/Torch 同进程导入顺序缺陷的修复代码待正常 NAS 入口验证；保留 GPU/CUDA/BF16 检查，不把失败 worker 重启或源码路径拒绝当作推理进度。
-2. 在私有传输有效期内核验五个 FilmBench 文件的真实 NAS staging 收据；不把本地下载成功直接当作云端完整。传输地址禁止写入 Git 或用户可见输出。
+1. 观察受策略阻断后，不尝试其他浏览器、shell 代理或原始 CDP 绕过。接手通过合规可用入口先读 `w0GMk4` 与 `resume-bootstrap-r4/status.json`、尾部转存收据、日志及 r4 输出；最后证据是 running/film_tail_library，不是失败。
+2. 核验最后 Kling362 的真实 NAS 完整 SHA 和五条尾部收据，确认最终 300 条锁定清单。原生浏览器上传曾尝试但未确认完成，不能直接再次覆盖或宣称成功；私有传输地址仍禁止进入 Git 或用户可见输出。
 3. 核对 r2 恢复权重、Torch 复用、小依赖环境与离线 Native 源码的收据，随后验证真实 GPU 前向；不重复下载模型，也不使用取消的 PTH 文件。
 4. 核对新锁定 300 条清单后读取 `expanded-20261209-ms-03-r2/` 的基线、复检及退出码。r1 已超时失败，不能改写其状态或把它当作仍等待推理。
 5. 复用已验证的 GenBuster100、ViF100、FilmBench95；前次 Film 辅助仅 40 条新增、55 条复用，缺少五条已另备，不能重复累加计数。
-6. 旧 GPU `Zrm7EN` 已于约 14:06 UTC 确认释放，无须再次操作；`wLge4J` 已于约 14:00 UTC 确认释放，`PYbkNV` 也已释放，无须重复操作。`wnmgWA` 仍有失败入口重启记录，回读 r3 实际修复状态。快照自动审批拒绝必须遵守，不重试或绕过。
+6. `Zrm7EN`、`wLge4J`、`PYbkNV` 和 `wnmgWA` 已释放，无须重复操作；当前仅需追踪 `w0GMk4`。任务未被主动停止，先确认实际终止状态和结果持久化，再核验释放。此前永久快照拒绝与后来正常临时快照操作继续分开记录。
 7. 历史 smoke 只有 Defaker30 结果。600 条新基线与全帧复检均未确认完成；缺失、错误和覆盖不足须如实报告。完成持久保存后显式释放不用的实例，不把脚本退出当作停止计费。
 
 如果控制环境再次中断，先从 GitHub 接手文件和网盘状态恢复，勿依赖临时工作区中的大文件。当前 ZIP 恢复只包括 32 个运行文件，其他仓库文件可通过 GitHub 获取。

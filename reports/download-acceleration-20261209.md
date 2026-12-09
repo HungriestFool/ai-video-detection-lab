@@ -129,8 +129,20 @@ CPU 加速任务在 2026-12-09 13:33:41.971 UTC（上海时间 21:33:41.971）�
 
 ### 对本轮评测状态的影响
 
-原 GPU 数据阶段在 13:29:59 UTC 以退出码 124 结束，新的 300 条/模型评测尚未产生预测。其后的 CPU 最终结果不会追溯改变这次失败状态。下一次冷恢复又在环境探针阶段遇到 `pip` 先导入导致的 Triton/setuptools/distutils 导入冲突；这一失败发生在模型前向和可选五条交付之前，不能视为模型准确率或 GPU 计算能力的问题。
+原 GPU 数据阶段在 13:29:59 UTC 以退出码 124 结束，新的 300 条/模型评测尚未产生预测。其后的 CPU 最终结果不会追溯改变这次失败状态。下一次冷恢复又在环境探针阶段遇到 Triton/setuptools/distutils 导入冲突；初步怀疑的 `pip` 导入顺序并非已证明的唯一根因，R3 移除该导入后仍在 torchvision 导入阶段复现；这一失败发生在模型前向和可选五条交付之前，不能视为模型准确率或 GPU 计算能力的问题。
 
 R3 修补仅取消探针对 `pip` API 的直接导入，使用 `find_spec` 检查其存在，并保留 Torch、torchvision、CUDA 和 BF16 运算验证。启动器针对已确认失败的 R2 记录加独占锁，保留原项目备份后恢复新源码；未覆盖模型或旧评测结果。本地导入顺序回归测试和 shell 语法检查通过，**尚不是云端运行成功证据；本节截止时新 600 条基线仍为 0 条**。先前已经完成的 Defaker 小样本实验与本次扩大评测分别记录。
 
 Hugging Face 的[当前官方环境变量文档](https://huggingface.co/docs/huggingface_hub/en/package_reference/environment_variables)还明确：`HF_XET_NUM_CONCURRENT_RANGE_GETS` 在较新 hf_xet 中已由自适应并发替代，`HF_XET_RECONSTRUCT_WRITE_SEQUENTIALLY` 已过时，`HF_HUB_ENABLE_HF_TRANSFER` 已废弃。因此本报告不把这些旧变量作为通用提速建议；`HF_XET_HIGH_PERFORMANCE` 也仅影响实际调用 hf_xet 的下载路径，不影响这里的自定义 urllib 下载器。
+
+
+## 14:19 UTC 恢复检查点
+
+R3 失败记录表明 Torch 2.6.0+cu124 可导入，torchvision 触发同类 distutils 断言，尚未执行 GPU 检查。R4 保留真实 CUDA/BF16 验证，并仅对该 Python3.11 断言测试任务局部兼容环境；成功设置将传递给所有环境安装和推理子进程。平台正常暂停创建了临时快照，再按原环境恢复为 `w0GMk4`，价位仍为每小时1.35元；旧 `wnmgWA` 不再运行。R4 于14:17:42左右实际开始，14:19:42回执为 `running / film_tail_library`，持续120.10秒。尾部五视频云端交付尚未完成，不能将本地27.20秒说成端到端耗时；新增基线仍为0条。
+
+
+## 14:26 UTC 已核验覆盖与观察中断
+
+将固定目录与 Film CPU 的95个成功样本、尾部交付的4个成功样本按sample_id去重并核对size/SHA，得到FilmBench99/100。结合已完成的GenBuster100和ViF100，共299/300条有完整文件核验回执；最终300条统一清单尚未回读。最后缺回执的是KlingV3_t2v-362.mp4，39,784,132字节。尾部交付4条中，512/219为已有文件复用，475和Seedance482为中转新发布，分别9.245秒与17.251秒；不能称4条都是新传输。
+
+最后一条还提交了网盘原生上传，未确认完成。随后浏览器读取先超时，正常刷新被浏览器URL安全策略明确拒绝（当前请求协议不允许）；已停止控制该受限页面，没有切换接口或网络绕过。云端任务没有收到停止命令，但14:19:42之后的实际状态无法确认。当前最后已知实例为w0GMk4，新600条基线仍没有已读取的结果；需要用户查看交接页面。证据：`deployment_evidence/browser-observation-block-20261209.json`、`deployment_evidence/resume-r4/combined-film-receipts.json`。

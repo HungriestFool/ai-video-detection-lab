@@ -10,6 +10,19 @@ import unittest
 
 
 class ProbeImportOrderTest(unittest.TestCase):
+    def test_stdlib_fallback_requires_the_observed_python311_error(self):
+        script = Path(__file__).resolve().parents[1] / "scripts/bootstrap_expanded_resume.py"
+        spec = importlib.util.spec_from_file_location("cold_bootstrap_fallback", script)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        attempt = {"probe": {"python_version": "3.11.13", "error_type": "AssertionError"},
+                   "diagnostic_tail": "_distutils_hack AssertionError: /base/lib/python3.11/distutils/core.py"}
+        self.assertTrue(module.known_python311_distutils_failure(attempt))
+        attempt["probe"]["error_type"] = "RuntimeError"
+        self.assertFalse(module.known_python311_distutils_failure(attempt))
+        attempt["probe"].update(error_type="AssertionError", python_version="3.12.0")
+        self.assertFalse(module.known_python311_distutils_failure(attempt))
+
     def test_pip_is_discovered_without_import_before_torch(self):
         script = Path(__file__).resolve().parents[1] / "scripts/bootstrap_expanded_resume.py"
         spec = importlib.util.spec_from_file_location("cold_bootstrap", script)

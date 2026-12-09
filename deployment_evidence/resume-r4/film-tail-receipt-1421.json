@@ -1,0 +1,62 @@
+{
+  "catalog_sha256": "e2b1dd25e4e427cc57e0e70840db96ffdd0d9ee62fa7ec90dd541758459540af",
+  "elapsed_s": 17.350465073250234,
+  "errors": [],
+  "format": "film-tail-library-result-v1",
+  "n_errors": 0,
+  "n_expected": 5,
+  "n_verified": 4,
+  "network_fallback": false,
+  "results": [
+    {
+      "archive_member": "video/KlingV3/KlingV3_t2v-512.mp4",
+      "current_version_number": 0,
+      "elapsed_s": 0.16895860247313976,
+      "file_id": "file_00000000040482108455e373b7884fc3",
+      "library_file_id": "libfile_fde3_f-e6b38351585881918173726f53d6e78d_5404fc31327081919105c903a90f6516",
+      "materialized_from_library": false,
+      "sample_id": "filmbench:2ac85b2cc0af2b33d57e",
+      "sha256": "f127895685776f4e9fbe0f3f623e1e4e9ad89d669cae5f6dd7668cdff9e2dca7",
+      "size_bytes": 23459660,
+      "state": "existing_verified"
+    },
+    {
+      "archive_member": "video/KlingV3/KlingV3_t2v-219.mp4",
+      "current_version_number": 0,
+      "elapsed_s": 0.2191081317141652,
+      "file_id": "file_0000000030d481f4ab72cf385cef5d1a",
+      "library_file_id": "libfile_fde3_f-f4db75f4aa20819199f33634433f45ea_5404fc31327081919105c903a90f6516",
+      "materialized_from_library": false,
+      "sample_id": "filmbench:603adab02a44b31f13e4",
+      "sha256": "318e28b9154787cc3f32447ea8fe63ae49f165bd8845e4eb0acdb23d9fad90f6",
+      "size_bytes": 23746550,
+      "state": "existing_verified"
+    },
+    {
+      "archive_member": "video/KlingV3/KlingV3_t2v-475.mp4",
+      "current_version_number": 0,
+      "elapsed_s": 9.244538070634007,
+      "file_id": "file_000000007fe0821290d14589a7f3851b",
+      "library_file_id": "libfile_fde3_f-a909e3104ad48191a9347ec768aa7992_5404fc31327081919105c903a90f6516",
+      "materialized_from_library": true,
+      "sample_id": "filmbench:f8627c25d67893186f67",
+      "sha256": "bb401d8d9e28269324984adaa579a6c09c620ddf5273ad244c7c954fe278cb07",
+      "size_bytes": 26323903,
+      "state": "published_atomically"
+    },
+    {
+      "archive_member": "video/Seedance2-0/Seedance2-0_t2v-482.mp4",
+      "current_version_number": 0,
+      "elapsed_s": 17.250774877145886,
+      "file_id": "file_00000000387c81f5a4a10502b8491193",
+      "library_file_id": "libfile_fde3_f-2aacf0fe5ce48191930695142c26bf5f_5404fc31327081919105c903a90f6516",
+      "materialized_from_library": true,
+      "sample_id": "filmbench:0327daf07e05d9d38066",
+      "sha256": "94fa747cb800248ab5ae8a386f746b524253b175ff17e52129e6ca916b8b8d0e",
+      "size_bytes": 15552740,
+      "state": "published_atomically"
+    }
+  ],
+  "state": "transferring",
+  "updated_at_utc": "2026-12-09T14:18:00.139483+00:00"
+}

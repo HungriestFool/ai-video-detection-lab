@@ -287,8 +287,18 @@
   "dispatch_remote_name": "launch_resume_r2_20261209.sh",
   "dispatch_source_name": "scripts/dispatch_resume_r2_to_r3.sh",
   "dispatch_sha256": "be798ea9206a421f74b8035c55ff696e8bfa402ba40556565915f10e873efcf2",
-  "execution_confirmed": false,
+  "execution_confirmed": true,
   "cloud_readback_verified": true,
   "previous_failed_r2_preserved": true,
-  "reason": "Avoid pip import before Torch; retain all real CUDA/BF16 requirements. Same normal platform startup path."
+  "reason": "Avoid pip import before Torch; retain all real CUDA/BF16 requirements. Same normal platform startup path.",
+  "observed_terminal_status": {
+    "state": "failed",
+    "stage": "select_python",
+    "submission": "20261209-ms-03",
+    "run_id": "r3",
+    "updated_at_utc": "2026-12-09T14:07:32.220313+00:00",
+    "elapsed_s": 3.139553033746779,
+    "error_type": "RuntimeError",
+    "error": "No compatible image Python/Torch2.6 CUDA BF16 stack; no fallback Torch download"
+  }
 }

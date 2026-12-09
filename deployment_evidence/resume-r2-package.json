@@ -298,5 +298,16 @@
   "merchant_creation_confirmed": true,
   "source_cloud_readback_sha_verified": true,
   "launcher_cloud_readback_sha_verified": true,
-  "task_execution_confirmed": false
+  "task_execution_confirmed": true,
+  "execution_confirmed": true,
+  "observed_terminal_status": {
+    "state": "failed",
+    "stage": "restore_source",
+    "submission": "20261209-ms-03",
+    "run_id": "r2",
+    "updated_at_utc": "2026-12-09T13:52:50.879586+00:00",
+    "elapsed_s": 6.311994424089789,
+    "error_type": "RuntimeError",
+    "error": "No compatible image Python/Torch2.6 CUDA BF16 stack; no fallback Torch download"
+  }
 }

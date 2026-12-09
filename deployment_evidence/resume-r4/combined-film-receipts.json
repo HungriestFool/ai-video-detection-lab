@@ -1,0 +1,18 @@
+{
+  "n_film_expected": 100,
+  "n_unique_film_verified_from_receipts": 99,
+  "missing_verified_receipt": [
+    {
+      "sample_id": "filmbench:0d8c9743d43de449d01f",
+      "archive_member": "video/KlingV3/KlingV3_t2v-362.mp4",
+      "size_bytes": 39784132,
+      "sha256": "d8e466c1de79580c7ecb1f5da146249fa6b73f3ab0dd39e49535ac07442d2a84"
+    }
+  ],
+  "sources": [
+    "deployment_evidence/fastfilm-ms03/receipt-final.json",
+    "deployment_evidence/resume-r4/film-tail-receipt-1421.json"
+  ],
+  "final_300_manifest_verified": false,
+  "inference_outputs_verified": 0
+}

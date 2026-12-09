@@ -41,21 +41,28 @@ NATIVE_FILES = {
 # Importing pip before Torch can disable setuptools' distutils replacement when
 # Triton imports setuptools. Check pip availability without importing its API.
 IMAGE_PYTHON_PROBE = r'''
-import sys, json, venv, importlib.util
+import sys, json, os, venv, importlib.util
 record = {"python": sys.executable, "python_version": sys.version.split()[0],
-          "base_prefix": sys.base_prefix, "prefix": sys.prefix, "stage": "python_requirements"}
+          "base_prefix": sys.base_prefix, "prefix": sys.prefix, "stage": "python_requirements",
+          "setuptools_preimport": os.environ.get("AIV_PROBE_SETUPTOOLS_FIRST") == "1",
+          "distutils_mode": os.environ.get("SETUPTOOLS_USE_DISTUTILS", "image_default")}
 try:
     assert sys.prefix == sys.base_prefix, "Select the image base Python, not a venv"
     assert (3, 11) <= sys.version_info[:2] <= (3, 13), "Python must be 3.11-3.13"
     record["stage"] = "pip_presence"
     assert importlib.util.find_spec("pip") is not None, "pip module is unavailable"
     record["pip_available_without_import"] = True
+    if record["setuptools_preimport"]:
+        record["stage"] = "setuptools_import"
+        import setuptools
+        record["setuptools_version"] = getattr(setuptools, "__version__", None)
     record["stage"] = "torch_import"
     import torch
     record["torch"] = torch.__version__
     record["stage"] = "torchvision_import"
     import torchvision
     record["torchvision"] = torchvision.__version__
+    record["setuptools_version"] = getattr(sys.modules.get("setuptools"), "__version__", None)
     record["stage"] = "torch_versions"
     assert torch.__version__.split("+")[0].startswith("2.6."), "Expected image Torch 2.6.x"
     assert torchvision.__version__.split("+")[0].startswith("0.21."), "Expected image torchvision 0.21.x"
@@ -75,6 +82,15 @@ except Exception as exc:
     print(json.dumps(record), flush=True)
     raise
 '''
+
+
+def known_python311_distutils_failure(attempt):
+    diagnostic = attempt.get("probe") or {}
+    tail = attempt.get("diagnostic_tail", "")
+    return (diagnostic.get("python_version", "").startswith("3.11.")
+            and diagnostic.get("error_type") == "AssertionError"
+            and "_distutils_hack" in tail and "AssertionError" in tail
+            and "/python3.11/distutils/core.py" in tail)
 
 
 def utc():
@@ -244,25 +260,49 @@ class Bootstrap:
         candidates = [self.args.image_python] if self.args.image_python else [
             Path("/root/miniconda3/envs/myconda/bin/python"), Path("/root/miniconda3/bin/python"),
             Path("/opt/conda/bin/python"), Path(sys.executable)]
-        failures = []
+        attempts = []
+        def probe(candidate, environment, mode, preimport):
+            actual_env = {**environment, "AIV_PROBE_SETUPTOOLS_FIRST": "1" if preimport else "0"}
+            attempt = {"python": str(candidate), "mode": mode, "setuptools_preimport": preimport}
+            try:
+                result = subprocess.run([str(candidate), "-c", IMAGE_PYTHON_PROBE], text=True,
+                                        capture_output=True, timeout=90, env=actual_env)
+                attempt.update(returncode=result.returncode, diagnostic_tail=result.stderr[-2000:])
+                try: attempt["probe"] = json.loads(result.stdout.strip().splitlines()[-1])
+                except (ValueError, IndexError): attempt["probe"] = None
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                attempt.update(returncode=None, error=type(exc).__name__)
+            attempts.append(attempt)
+            atomic_json(self.folder / "python-probe-attempts.json", attempts)
+            return attempt
+
         for candidate in dict.fromkeys(candidates):
             if not candidate.is_file(): continue
-            try:
-                result = subprocess.run([str(candidate), "-c", IMAGE_PYTHON_PROBE], text=True, capture_output=True, timeout=90, env=self.env)
-                if result.returncode:
-                    diagnostic = None
-                    try: diagnostic = json.loads(result.stdout.strip().splitlines()[-1])
-                    except (ValueError, IndexError): pass
-                    failures.append({"python": str(candidate), "returncode": result.returncode, "probe": diagnostic, "diagnostic_tail": result.stderr[-2000:]}); continue
-                record = json.loads(result.stdout.strip().splitlines()[-1])
+            for mode in ("image_default", "stdlib_fallback"):
+                environment = self.env.copy()
+                if mode == "stdlib_fallback": environment["SETUPTOOLS_USE_DISTUTILS"] = "stdlib"
+                ordered = probe(candidate, environment, mode, True)
+                if ordered.get("returncode") != 0 or not ordered.get("probe"):
+                    if mode == "image_default" and known_python311_distutils_failure(ordered): continue
+                    break
+                # A successful import-first probe alone cannot repair later
+                # fresh setup/adapter processes. Accept only after their normal
+                # Torch -> torchvision import order passes in the same env.
+                natural = probe(candidate, environment, mode, False)
+                if natural.get("returncode") != 0 or not natural.get("probe"):
+                    if mode == "image_default" and known_python311_distutils_failure(natural): continue
+                    break
+                record = natural["probe"]
+                overrides = {"SETUPTOOLS_USE_DISTUTILS": "stdlib"} if mode == "stdlib_fallback" else {}
+                record.update(selected_mode=mode, environment_overrides=overrides,
+                              ordered_and_natural_fresh_processes_passed=True)
                 self.python = candidate
+                self.env.update(overrides)
                 self.env.update(AIV_MS_PYTHON=str(candidate), AIV_IMAGE_PYTHON=str(candidate), DEFAKER_PYTHON=str(candidate), NATIVE_SCALE_PYTHON=str(candidate),
                                 DEFAKER_VENV=str(self.runtime / "venvs/defakerone2"), NATIVE_SCALE_VENV=str(self.runtime / "venvs/native-scale-comparison"))
                 atomic_json(self.folder / "image-runtime.json", record)
                 return
-            except (OSError, subprocess.TimeoutExpired, ValueError) as exc:
-                failures.append({"python": str(candidate), "error": type(exc).__name__})
-        atomic_json(self.folder / "python-probe-failures.json", failures)
+        atomic_json(self.folder / "python-probe-failures.json", attempts)
         raise RuntimeError("No compatible image Python/Torch2.6 CUDA BF16 stack; no fallback Torch download")
 
     def restore_models(self):
@@ -320,8 +360,12 @@ class Bootstrap:
         self.status("running", optional_film_tail=record)
 
     def execute(self):
-        self.prepare_project(); self.select_python()
+        self.prepare_project()
+        # Library delivery only needs the launcher's already running stdlib
+        # Python; do it before GPU imports while its staged URLs remain valid.
+        self.python = Path(sys.executable)
         self.optional_film_tail()
+        self.select_python()
         archive = self.storage / f"native-scale-{NATIVE_SOURCE_COMMIT}.offline.tar.gz"
         if not no_links(archive).is_file() or sha(archive) != NATIVE_ARCHIVE_SHA:
             raise ValueError("Pinned offline Native source archive unavailable or corrupt")

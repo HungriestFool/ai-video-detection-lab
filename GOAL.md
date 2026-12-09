@@ -15,7 +15,7 @@
 | ViF-CoT 源视频 | 100 条：50 真 + 50 AI | 保留真实来源和生成视频的配对分组，避免泄漏 |
 | FilmBench | 100 条 AI，已按 50 个不同电影来源 × 2 个生成器选定 | 只报告 AI 检出率、漏检与运行情况；这是华语真人叙事片段，不是完整短剧 |
 
-100 条/集的离线目录已生成：`configs/expanded300.catalog.json`，300 条、100 真 + 200 AI、总视频体积 1,711,047,412 字节；SHA256 为 `e2b1dd25e4e427cc57e0e70840db96ffdd0d9ee62fa7ec90dd541758459540af`。GenBuster100、ViF100 已完整验证；FilmBench 最终收据为 95/100（40 新保存、55 复用、3 延后、2 截止错误）。剩余 5 条已本地官方源下载并完整校验，云端转存待确认。r1 于 13:29:59 UTC 因 2,700 秒数据超时失败，新增基线 0 条；r2 在 13:52:50 UTC、6.31 秒时失败，现已定位为探测脚本先导入 pip 再导入 Torch 导致 setuptools/distutils 冲突，未证明是硬件故障。修复改为 `importlib.util.find_spec('pip')` 可用性检查而不导入 pip，并保留 GPU 检查，仅 mock 单元回归通过，r3 GPU 实跑待确认；没有下载备用 Torch、转存五文件或恢复模型。新增基线预测仍为 0 条。完整 300 条清单、600 条新基线及全帧重检均未确认完成。
+100 条/集目录已固定，GenBuster100、ViF100 完整验证；FilmBench 合并收据按固定目录去重后为 99/100，全部数据已有 299/300 完整验证收据（`deployment_evidence/resume-r4/combined-film-receipts.json`），尚非最终运行清单验证。仅缺 Kling362，原生浏览器上传完成未确认。r4 于 14:19:42 UTC 已实际 running/film_tail_library；随后网盘观察入口被显式安全策略阻断，当前云端进度未知，不等于任务失败或停止。新增 GPU 预测为 0 条经回读核验；完整 300 条清单、600 条基线及全帧复检均无最终完成证据。目录身份为 `configs/expanded300.catalog.json`，SHA256 `e2b1dd25e4e427cc57e0e70840db96ffdd0d9ee62fa7ec90dd541758459540af`。
 
 ## 完成标准
 
@@ -31,7 +31,7 @@
 
 历史 smoke30 使用每数据集 10 条，共 30 个视频。DefakerOne2 已完成这 30 条：30 条有效、0 运行错误，GenBuster 10/10 正确、ViF-CoT 9/10 正确、FilmBench 检出 8/10，合计 27/30 正确。此结果只证明小样本部署检查，不是整体泛化准确率。
 
-Defaker 九文件和 Native 六文件权重仍完整保存在 NAS，Native 392 个张量通过 CPU 逐位一致性检查，真实 GPU 前向仍待验证。r2 探测缺陷已定位并改代码，修复后的 r3 入口尚未确认成功。旧 `Zrm7EN` 已于约 14:06 UTC 确认释放，`wnmgWA` 失败 worker 重启已被日志确认；Film CPU `wLge4J` 于约 14:00 UTC 已释放，最终费用未核实。历史 smoke 结果仍为 30/60 条；最新已确认远端 main 为 `acdeaf55a6364c0b4134de95c439417ee6a6f085`，本次状态待下一次提交。
+两模型权重仍完整保存在 NAS，Native 392 张量 CPU 一致性已验证，r4 后续环境检查和真实 GPU 推理结果尚未回读。r3 的 torchvision/setuptools 冲突未因 r4 开始转存就证明已解决。当前 `w0GMk4` 最后 UI 为运行中，旧 GPU/CPU 实例均已释放；观察受阻后停止页面控制，不绕过策略。待合规接手核验状态、最后视频和实际终止后的清理，历史 smoke 结果保持不变。最新已确认 main 仍为 `d3f2a1d1436e77190e9a44c39e0261e60288977e`。
 
 额外首批 GenBuster10 与预检不重复计数。16GB 卡上的 Defaker 使用独立记录的 8M 视频像素预算、video-only 配置，不作为默认 25M 配置或完整论文系统的复现。
 
