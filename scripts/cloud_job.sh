@@ -9,7 +9,9 @@ source_project="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 persist_root="${AIV_PERSIST_ROOT:-/mnt/ai-video}"
 runtime_root="${AIV_RUNTIME_ROOT:-/root/ai-video-runtime}"
 bootstrap_python="${AIV_BOOTSTRAP_PYTHON:-python3}"
-data_mode="${AIV_DATA_MODE:-full}"
+data_mode="${AIV_DATA_MODE:-smoke}"
+model_selection="${AIV_MODELS:-both}"
+input_manifest="${AIV_INPUT_MANIFEST:-}"
 job_id="${AIV_JOB_ID:-$(date -u +%Y%m%dT%H%M%SZ)-$$}"
 job_timeout="${AIV_JOB_TIMEOUT_SECONDS:-14400}"
 
@@ -27,8 +29,10 @@ Environment:
   AIV_RUNTIME_ROOT   Default /root/ai-video-runtime; must not be under /mnt
   AIV_JOB_ID         Optional unique run identifier; existing runs are preserved
   AIV_JOB_TIMEOUT_SECONDS  Default 14400; TERM then 45 seconds for final status
-  AIV_DATA_MODE      full (default): complete two mixed sets + 10 FilmBench clips
-                    smoke: only the same 30 initial videos
+  AIV_DATA_MODE      smoke (default): only the same 30 initial videos
+                    full: complete two mixed sets + 10 FilmBench clips
+  AIV_MODELS        both (default), defakerone2, or native_scale
+  AIV_INPUT_MANIFEST Optional existing JSONL; skip dataset downloads and use its videos
   AIV_BOOTSTRAP_PYTHON  Existing Python, default python3
   AIV_PYTHON        Optional explicit Python 3.11-3.13 for model environments
   AIV_MANAGED_PYTHON  1 (default): install local managed Python 3.12 if necessary
@@ -58,13 +62,18 @@ if (($#)); then
   case "$1" in
     --help|-h) usage; exit 0 ;;
     --plan)
-      printf 'source=%s\npersistent=%s\nlocal_runtime=%s\ndata_mode=%s\n' \
-        "${source_project}" "${persist_root}" "${runtime_root}" "${data_mode}"
-      printf '%s\n' 'Stages: copy source; preflight; isolated environments; GPU check; pinned weights; labelled data; two-model baseline; report; exit.'
+      printf 'source=%s\npersistent=%s\nlocal_runtime=%s\ndata_mode=%s\nmodels=%s\ninput_manifest=%s\n' \
+        "${source_project}" "${persist_root}" "${runtime_root}" "${data_mode}" "${model_selection}" "${input_manifest}"
+      printf '%s\n' 'Stages: copy source; common preflight; labelled data; each selected model setup, weights, one-sample preflight and batch; combined report; exit.'
       exit 0 ;;
     *) usage >&2; exit 2 ;;
   esac
 fi
+case "${model_selection}" in
+  both) models=(defakerone2 native_scale) ;;
+  defakerone2|native_scale) models=("${model_selection}") ;;
+  *) printf '%s\n' 'AIV_MODELS must be both, defakerone2, or native_scale.' >&2; exit 2 ;;
+esac
 if [[ ! "${job_id}" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || [[ "${data_mode}" != full && "${data_mode}" != smoke ]]; then
   printf '%s\n' 'Invalid AIV_JOB_ID or AIV_DATA_MODE.' >&2; exit 2
 fi
@@ -274,28 +283,34 @@ PY
 cd "${local_project}"
 defaker_config="${AIV_DEFAKER_CONFIG:-configs/models/defakerone2.yaml}"
 if [[ "${defaker_config}" != /* ]]; then defaker_config="${local_project}/${defaker_config}"; fi
-if [[ ! -f "${defaker_config}" ]]; then
-  printf 'Defaker configuration is missing: %s\n' "${defaker_config}" >&2; exit 2
-fi
 model_hf_endpoint="${AIV_HF_MODEL_ENDPOINT:-${AIV_HF_ENDPOINT:-https://huggingface.co}}"
 data_hf_endpoint="${AIV_HF_DATA_ENDPOINT:-${AIV_HF_ENDPOINT:-https://huggingface.co}}"
+defaker_source_probe_failed=0
 if [[ "${AIV_PROBE_DOWNLOAD_SOURCES:-0}" == 1 ]]; then
+  probe_groups=(pypi)
+  if [[ -z "${input_manifest}" ]]; then probe_groups+=(hf); fi
+  if [[ "${model_selection}" != native_scale ]]; then probe_groups+=(hf_model); fi
+  probe_options=(--groups "${probe_groups[@]}" --output "${run_root}/download-probe.json")
+  if [[ -z "${input_manifest}" || "${model_selection}" != native_scale ]]; then
+    probe_options+=(--include-hf-mirror)
+  fi
   probe_code=0
   run_step probe_download_sources "${bootstrap_python}" scripts/probe_download_sources.py \
-    --groups pypi hf hf_model --include-hf-mirror \
-    --output "${run_root}/download-probe.json" || probe_code=$?
+    "${probe_options[@]}" || probe_code=$?
   if [[ "${probe_code}" -ne 0 ]]; then
-    printf 'At least one required download group has no eligible source; inspect download-probe.json before retrying.\n' >&2
-    exit "${probe_code}"
+    printf 'Some download probes failed; common package/data routes must succeed, while a Defaker-specific route failure is accounted for per model.\n' >&2
   fi
-  mapfile -t selected_channels < <("${bootstrap_python}" - "${run_root}/download-probe.json" <<'PY'
+  mapfile -t selected_channels < <("${bootstrap_python}" - "${run_root}/download-probe.json" \
+    "${model_hf_endpoint}" "${data_hf_endpoint}" "${probe_groups[@]}" <<'PY'
 import json, runpy, sys
 definitions = runpy.run_path('scripts/probe_download_sources.py')
 sources = {item['id']: item for item in definitions['SOURCES']}
 report = json.load(open(sys.argv[1]))
 chosen = {}
-for group in ('pypi', 'hf', 'hf_model'):
+for group in sys.argv[4:]:
     winner = report['selected'].get(group)
+    if not winner and group == 'hf_model':
+        continue
     if not winner or winner['source_id'] not in sources:
         raise SystemExit('Missing reviewed source for ' + group)
     source = sources[winner['source_id']]
@@ -306,21 +321,25 @@ for group in ('pypi', 'hf', 'hf_model'):
     chosen[group] = source
 print(chosen['pypi']['index_url'])
 print(chosen['pypi']['url'])
-print(chosen['hf_model']['endpoint'])
-print(chosen['hf']['endpoint'])
+print(chosen.get('hf_model', chosen.get('hf', {'endpoint': sys.argv[2]}))['endpoint'])
+print(chosen.get('hf', {'endpoint': sys.argv[3]})['endpoint'])
+print('1' if 'hf_model' in chosen else '0')
 PY
 )
-  if ((${#selected_channels[@]} != 4)); then
+  if ((${#selected_channels[@]} != 5)); then
     printf '%s\n' 'Download source selection could not be validated.' >&2; exit 2
   fi
   export PIP_INDEX_URL="${selected_channels[0]}" PIP_EXTRA_INDEX_URL=""
   export AIV_UV_WHEEL_URL="${selected_channels[1]}"
   model_hf_endpoint="${selected_channels[2]}"
   data_hf_endpoint="${selected_channels[3]}"
+  if [[ "${model_selection}" != native_scale && "${selected_channels[4]}" != 1 ]]; then
+    defaker_source_probe_failed=1
+  fi
   printf 'Selected package index: %s\nModel endpoint: %s\nDataset endpoint: %s\n' \
     "${PIP_INDEX_URL}" "${model_hf_endpoint}" "${data_hf_endpoint}"
   if [[ "${AIV_PROBE_ONLY:-0}" == 1 ]]; then
-    stage="finished_download_probe"; exit 0
+    stage="finished_download_probe"; exit "${probe_code}"
   fi
 fi
 
@@ -527,12 +546,89 @@ Path(sys.argv[1]).write_text(json.dumps(profile, indent=2) + "\n")
 print(json.dumps(profile), flush=True)
 PY
 
-run_step setup_defakerone2 bash scripts/setup_defakerone2.sh
-run_step setup_native_scale bash scripts/setup_native_scale.sh
-run_step preflight_after "${DEFAKER_VENV}/bin/python" scripts/preflight.py \
-  --project-root "${local_project}" --models-root "${models_root}" --data-root "${data_root}" \
-  --results-root "${run_root}" --output "${run_root}/preflight-after.json" --check-runtime --require-gpu
-run_step native_gpu_check "${NATIVE_SCALE_VENV}/bin/python" - <<'PY'
+# Shared data needs only the selected base Python and its standard library.
+# A data failure is common to every model and remains a fatal job error.
+if [[ -n "${input_manifest}" ]]; then
+  data_source_kind="pre-staged"
+else
+  run_step prepare_datasets retry_download "${model_python}" scripts/prepare_datasets.py \
+    --root "${data_root}" --mode "${data_mode}" --hf-endpoint "${data_hf_endpoint}"
+  input_manifest="${data_root}/manifests/smoke.jsonl"
+  data_source_kind="downloaded"
+fi
+
+baseline_root="${run_root}/baseline"
+run_step lock_baseline_manifest "${model_python}" - "${input_manifest}" \
+  "${baseline_root}" "${data_source_kind}" "${models[@]}" <<'PY'
+from collections import Counter
+from datetime import datetime, timezone
+import hashlib, json
+from pathlib import Path
+import sys
+sys.path.insert(0, 'scripts')
+from evaluate import read_jsonl, validate_manifest
+source, destination, source_kind, *models = sys.argv[1:]
+source, destination = Path(source).resolve(), Path(destination)
+rows = read_jsonl(source)
+validate_manifest(rows)
+for row in rows:
+    path = Path(row['path']).expanduser()
+    path = path.resolve() if path.is_absolute() else (source.parent / path).resolve()
+    if row.get('available') is False or not path.is_file():
+        raise SystemExit('Required dataset video is unavailable: ' + row['sample_id'])
+    row['path'] = str(path)
+destination.mkdir()
+for name in ('model-runs', 'logs', 'preflight'):
+    (destination / name).mkdir()
+locked = ''.join(json.dumps(row, ensure_ascii=False) + '\n' for row in rows)
+(destination / 'manifest.jsonl').write_text(locked, encoding='utf-8')
+(destination / 'preflight/manifest.jsonl').write_text(json.dumps(rows[0], ensure_ascii=False) + '\n', encoding='utf-8')
+status = {'status': 'prepared', 'started_at': datetime.now(timezone.utc).isoformat(),
+          'models': models, 'samples': len(rows), 'expected_predictions': len(models) * len(rows),
+          'datasets': dict(Counter(row['dataset'] for row in rows)),
+          'source_manifest': str(source), 'source_manifest_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
+          'locked_manifest_sha256': hashlib.sha256(locked.encode()).hexdigest(),
+          'preflight_sample_id': rows[0]['sample_id'], 'model_stages': []}
+status['data_source'] = {'kind': source_kind, 'manifest': str(source),
+                         'manifest_sha256': status['source_manifest_sha256'],
+                         'dataset_downloads_skipped': source_kind == 'pre-staged',
+                         'samples': len(rows), 'datasets': status['datasets']}
+(destination.parent / 'data-source.json').write_text(json.dumps(status['data_source'], indent=2) + '\n')
+(destination / 'status.json').write_text(json.dumps(status, indent=2) + '\n')
+print(json.dumps(status), flush=True)
+PY
+
+run_one_model() {
+  local model="$1" model_out="${baseline_root}/model-runs/$1"
+  if [[ "${model}" == defakerone2 ]]; then
+    if [[ "${defaker_source_probe_failed}" -ne 0 ]]; then
+      stage="defakerone2_source_probe"
+      printf '%s\n' 'Defaker skipped: its weight source probe found no eligible route.' >&2
+      return 1
+    fi
+    if [[ ! -f "${defaker_config}" ]]; then
+      stage="defakerone2_config"
+      printf 'Defaker configuration is missing: %s\n' "${defaker_config}" >&2
+      return 2
+    fi
+    run_step setup_defakerone2 bash scripts/setup_defakerone2.sh || return "$?"
+    run_step preflight_after_defakerone2 "${DEFAKER_VENV}/bin/python" scripts/preflight.py \
+      --project-root "${local_project}" --models-root "${models_root}" --data-root "${data_root}" \
+      --results-root "${run_root}" --output "${run_root}/preflight-after.json" \
+      --check-runtime --require-gpu || return "$?"
+    local -a download_args=(--dest "${models_root}/defakerone2" --hf-endpoint "${model_hf_endpoint}")
+    if [[ -f configs/defakerone2-preview.catalog.json ]]; then
+      download_args+=(--catalog-file configs/defakerone2-preview.catalog.json)
+    fi
+    run_step download_defakerone2 retry_download "${DEFAKER_VENV}/bin/python" \
+      scripts/fetch_defaker_weights.py "${download_args[@]}" || return "$?"
+    run_step defakerone2_baseline bash scripts/run_baselines.sh --models defakerone2 \
+      --manifest "${baseline_root}/manifest.jsonl" --outdir "${model_out}" \
+      --defaker-config "${defaker_config}" \
+      --defaker-model "${models_root}/defakerone2/preview" || return "$?"
+  else
+    run_step setup_native_scale bash scripts/setup_native_scale.sh || return "$?"
+    run_step native_gpu_check "${NATIVE_SCALE_VENV}/bin/python" - <<'PY' || return "$?"
 import torch
 assert torch.cuda.is_available(), "Native-Scale environment cannot access CUDA"
 assert torch.cuda.is_bf16_supported(), "The selected GPU/runtime does not support BF16"
@@ -540,29 +636,80 @@ probe = torch.ones(1, device="cuda", dtype=torch.bfloat16)
 torch.cuda.synchronize()
 print({"gpu": torch.cuda.get_device_name(0), "probe": probe.item(), "torch": torch.__version__}, flush=True)
 PY
+    run_step download_native_scale retry_download "${NATIVE_SCALE_VENV}/bin/python" scripts/fetch_cv_weights.py \
+      --variant 720p --output-dir "${models_root}/native_scale" \
+      --base-output-dir "${models_root}/Qwen2.5-VL-3B-Instruct" --hf-endpoint "${model_hf_endpoint}" || return "$?"
+    run_step native_scale_baseline bash scripts/run_baselines.sh --models native_scale \
+      --manifest "${baseline_root}/manifest.jsonl" --outdir "${model_out}" \
+      --native-checkpoint "${models_root}/native_scale/Qwen2.5ViT-720p.pth" \
+      --native-base "${models_root}/Qwen2.5-VL-3B-Instruct" \
+      --native-source "${local_project}/third_party/native_scale" || return "$?"
+  fi
+}
 
-defaker_download_args=(--dest "${models_root}/defakerone2" --hf-endpoint "${model_hf_endpoint}")
-if [[ -f configs/defakerone2-preview.catalog.json ]]; then
-  defaker_download_args+=(--catalog-file configs/defakerone2-preview.catalog.json)
-fi
-run_step download_defakerone2 retry_download "${DEFAKER_VENV}/bin/python" scripts/fetch_defaker_weights.py \
-  "${defaker_download_args[@]}"
-run_step download_native_scale retry_download "${NATIVE_SCALE_VENV}/bin/python" scripts/fetch_cv_weights.py \
-  --variant 720p --output-dir "${models_root}/native_scale" \
-  --base-output-dir "${models_root}/Qwen2.5-VL-3B-Instruct" --hf-endpoint "${model_hf_endpoint}"
-run_step prepare_datasets retry_download "${model_python}" scripts/prepare_datasets.py \
-  --root "${data_root}" --mode "${data_mode}" --hf-endpoint "${data_hf_endpoint}"
-
-stage="baseline_and_report"
-write_status running ""
 baseline_code=0
-run_step baseline_and_report bash scripts/run_baselines.sh \
-  --manifest "${data_root}/manifests/smoke.jsonl" --outdir "${run_root}/baseline" \
-  --defaker-config "${defaker_config}" \
-  --defaker-model "${models_root}/defakerone2/preview" \
-  --native-checkpoint "${models_root}/native_scale/Qwen2.5ViT-720p.pth" \
-  --native-base "${models_root}/Qwen2.5-VL-3B-Instruct" \
-  --native-source "${local_project}/third_party/native_scale" || baseline_code=$?
+prediction_args=()
+for model in "${models[@]}"; do
+  model_code=0
+  run_one_model "${model}" || model_code=$?
+  if [[ "${model_code}" -ne 0 ]]; then baseline_code=1; fi
+  # Preserve partial predictions, or an empty file when setup/download failed.
+  # The evaluator counts every missing row; no fabricated predictions are made.
+  "${model_python}" - "${baseline_root}" "${model}" "${model_code}" "${stage}" <<'PY'
+from datetime import datetime, timezone
+import json, shutil, sys
+from pathlib import Path
+root, model, code, stage = Path(sys.argv[1]), sys.argv[2], int(sys.argv[3]), sys.argv[4]
+child = root / 'model-runs' / model
+predictions = child / (model + '.jsonl')
+target = root / (model + '.jsonl')
+if predictions.is_file():
+    shutil.copy2(predictions, target)
+else:
+    target.write_text('', encoding='utf-8')
+preflight = child / 'preflight' / (model + '.jsonl')
+if preflight.is_file():
+    shutil.copy2(preflight, root / 'preflight' / preflight.name)
+for path in (child / 'logs').glob('*.log'):
+    name = path.name if path.name.startswith(model) else model + '_' + path.name
+    shutil.copy2(path, root / 'logs' / name)
+record = {'model': model, 'status': 'complete' if code == 0 else 'failed',
+          'exit_code': code, 'last_stage': stage, 'model_outdir': str(child),
+          'finished_at': datetime.now(timezone.utc).isoformat()}
+with (root / 'model-stages.jsonl').open('a', encoding='utf-8') as handle:
+    handle.write(json.dumps(record) + '\n')
+status_path = root / 'status.json'
+status = json.loads(status_path.read_text())
+status.update(status='running')
+status['model_stages'].append(record)
+status_path.write_text(json.dumps(status, indent=2) + '\n')
+print(json.dumps(record), flush=True)
+PY
+  prediction_args+=("${model}=${baseline_root}/${model}.jsonl")
+done
+
+evaluation_code=0
+run_step baseline_and_report "${model_python}" scripts/evaluate.py \
+  --manifest "${baseline_root}/manifest.jsonl" --predictions "${prediction_args[@]}" \
+  --outdir "${baseline_root}/evaluation" || evaluation_code=$?
+if [[ "${evaluation_code}" -ne 0 ]]; then baseline_code=1; fi
+"${model_python}" - "${baseline_root}" "${baseline_code}" <<'PY'
+from datetime import datetime, timezone
+import json, sys
+from pathlib import Path
+root, code = Path(sys.argv[1]), int(sys.argv[2])
+path = root / 'status.json'
+status = json.loads(path.read_text())
+status.update(status='complete' if code == 0 else 'partial_with_errors', exit_code=code,
+              finished_at=datetime.now(timezone.utc).isoformat())
+report = root / 'evaluation/results.json'
+if report.is_file():
+    results = json.loads(report.read_text())
+    status.update(n_valid_predictions=results['n_valid_predictions'], n_errors=results['n_errors'],
+                  report=str(root / 'evaluation/report.md'))
+path.write_text(json.dumps(status, indent=2) + '\n')
+print(json.dumps(status), flush=True)
+PY
 if [[ "${baseline_code}" -eq 0 ]]; then
   job_outcome="complete"
 else

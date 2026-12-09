@@ -21,7 +21,14 @@ python3 scripts/probe_download_sources.py \
   --output /mnt/AI_Video_Lab_20261209/download-probe-all.json
 ```
 
-每次使用新的输出文件名，保留已有测速证据。默认每源请求同一个文件开头的 **2,000,000 字节**，每源墙钟时间上限 12 秒。可调整 `--sample-bytes`，但硬上限为 **4,000,000 字节**；`--timeout-seconds` 范围为 1–60 秒。各源串行测试，避免并发竞争同一张网卡。
+每次使用新的输出文件名，保留已有测速证据。同组各渠道请求同一文件、相同长度的开头字节，并使用相同限时；各源串行测试，避免并发竞争同一张网卡。
+
+| 组 | 默认样本 | 每源墙钟及 socket 限时 | 调整参数 |
+| --- | --- | --- | --- |
+| `pypi`、`hf` 数据集 | 2,000,000 字节 | 12 秒 | `--sample-bytes`、`--timeout-seconds` |
+| `hf_model` 模型 | 262,144 字节（256 KiB） | 30 秒 | `--model-sample-bytes`、`--model-timeout-seconds` |
+
+两类样本范围均为 65,536–4,000,000 字节，限时范围均为 1–60 秒。模型组采用更小样本和较长限时，以容纳实际测得的首字节等待及较慢传输。socket 不再另设隐藏的 6 秒上限；父进程的墙钟限时仍覆盖整个请求。增加模型限时不会改变其他组，也不会放宽内容校验。
 
 真实测速前必须检测到 `nvidia-smi` 和可见 GPU，防止把开发环境的网络速度当作租用机器的速度。GPU 仅用于确认执行位置；测速不进行 GPU 计算。本地只做以下离线检查：
 
@@ -30,7 +37,21 @@ python3 scripts/probe_download_sources.py --self-test
 python3 scripts/probe_download_sources.py --groups pypi hf hf_model --include-hf-mirror --list-sources
 ```
 
-本次交付没有宣称任何渠道在 GPU 实例上最快。只有目标实例实际生成的 JSON 可以支持这种选择。
+只有目标实例实际生成的 JSON 可以支持渠道选择。下文保留第一次实测及其局限；修改后的模型采样预算需要在目标实例重新测量，不能把旧测量改写成新测速结果。
+
+## 2026-12-09 实例实测与调整原因
+
+证据为 `deployment_evidence/network-diagnosis-20261209-01/network.json` 与 `download-probe.json`。旧吞吐探针统一使用 2,000,000 字节 / 12 秒，实际结果如下（MB/s 按 1,000,000 字节计算）：
+
+| 路线 | 实际观察 | 可作出的判断 |
+| --- | --- | --- |
+| PyPI 官方、TUNA、USTC | 均为 206，完整样本总体速率分别约 0.711、0.561、1.130 MB/s；USTC 重定向至 TUNA | 该次 PyPI 样本选择 USTC 入口；不代表两个独立下载网络或持续大文件速度 |
+| HF-Mirror 数据集 | 206，2,000,000 字节在 6.316 秒完成 | 该次数据集样本合格 |
+| HF-Mirror 模型 | 小诊断完整读取 65,536 字节；旧吞吐探针 206，12 秒内读到 674,669 / 2,000,000 字节 | 已观察到可达和数据传输，旧预算不足以完成排名样本；不能称其不可下载 |
+| Hugging Face 官方 | 吞吐探针报 `Errno 99: Cannot assign requested address`；独立 HTTPS 诊断达到 12 秒限时 | 该实例、该时刻未成功建立这一下载路线；这些记录不足以单独定位 DNS 或其他网络根因 |
+| GitHub、Google Drive 页面 | 独立诊断达到 12 秒限时 | 尚无成功连通证据；不能把 PyPI 或 HF-Mirror 的结果套用到这两条路线 |
+
+这次收到的相关下载响应均为 206，因此调整针对模型样本预算与超时诊断，不是绕过 Range 或 TLS 检查。新默认 256 KiB / 30 秒是下一次测量预算，并不保证模型全文件可在某个时间内下载完成。没有修改系统 DNS、代理或网络路由。
 
 ## 已核实的来源与文件
 
@@ -90,6 +111,8 @@ JSON 包含：
 
 - `source_id`、来源类型、固定原始 URL 与来源证据。
 - `success`、`http_status`、`bytes_read`、`ttfb_s`。
+- `sampling_by_group` 给出各组的实际采样字节数及限时；旧的顶层 `sample_bytes_per_source`、`timeout_seconds_per_source` 保留为 PyPI / 数据组配置。逐源结果另记录实际 `requested_bytes`、`timeout_seconds` 与 `socket_timeout_seconds`。
+- `http_response_received`、`range_validated`、`sample_complete`、`probe_outcome` 区分完整合格样本、已可达但只传输部分样本、内容校验失败、未建立连接。`reachable_partial_sample` 不参与排名，速率字段保持 null；它表示本次预算内未完成，不能解释成整条渠道不可下载。
 - `elapsed_s`、`bytes_per_second`：从请求开始到读完样本的总体速率，包含连接与首字节等待。
 - `transfer_bytes_per_second`：扣除首字节等待后的读流速率，作为补充。
 - 最终域名、重定向链、样本 SHA256、错误类型。
@@ -99,7 +122,7 @@ JSON 包含：
 
 同组成功样本的 SHA256 还会互相比较。若有差异，优先以成功的官方响应为参照排除不一致镜像；若官方不可用且成功镜像内容相互冲突，该组不会选择一个赢家。
 
-`selected.pypi`、`selected.hf`、`selected.hf_model` 分别给出依赖、数据集、模型对应渠道的初步赢家，以及后续完整下载必须验证的大小与 SHA256。两个 HF 组都有独立的 `endpoint`，不能把一个组的排名套给另一个组。`full_file_sha256_verified` 始终为 false：测速只取小前缀，没有下载和验证整个文件。没有合格渠道时该组为 null，脚本返回 1；不应继续盲目重复一个已失败的大下载。
+`selected.pypi`、`selected.hf`、`selected.hf_model` 分别给出依赖、数据集、模型对应渠道的初步赢家，以及后续完整下载必须验证的大小与 SHA256。两个 HF 组都有独立的 `endpoint`，不能把一个组的排名套给另一个组，也不能直接比较不同采样长度的组间速度。`full_file_sha256_verified` 始终为 false：测速只取小前缀，没有下载和验证整个文件。没有合格渠道时该组为 null，脚本返回 1。若原因是部分传输超时，可为该组所有渠道统一减小样本或增加限时，再保留新的测量；不能把未完成的样本伪装成测速成功。没有额外的最低速率门槛，慢但完整且校验通过的样本仍可被选中。
 
 小文件前缀会受到连接延迟、缓存、瞬时抖动影响，不能保证持续下载十几 GB 时仍保持相同排名。渠道重定向到相同最终域名的情况也会保留在证据中。
 
@@ -121,6 +144,12 @@ python3 scripts/prepare_datasets.py --root /mnt/AI_Video_Lab_20261209/artifacts/
 ```
 
 `--hf-endpoint` 也可由 `AIV_HF_ENDPOINT` 给出，默认保持官方源。参数严格只接受 `https://huggingface.co` 或 `https://hf-mirror.com`，不接受额外路径、端口、认证或 query。ZIP、视频和 FilmBench CSV 的 resolve 下载地址使用选定端点；CSV 保持预先核实的完整 SHA256，`paths-info` 中逐视频的 SHA 元数据仍直接取官方。固定 revision 与校验值不变。清单中的 `download_endpoint` 记录本次配置；复用已经校验的本地文件时，不意味着文件在本次重新通过该渠道下载。
+
+### FilmBench 官方元数据离线目录：待接入方案
+
+若目标实例无法连接官方 `paths-info`，可在能访问官方的准备机上预先取得所选 10 个视频的元数据，再随项目上传一个小 JSON。该目录需包含官方来源 URL、repo、固定 revision、获取时间，以及逐项 `path`、`size_bytes`、`sha256`；完整目录另计算 SHA256，随部署记录固定。目标实例首先验证目录 hash、repo / revision、路径安全性及全部所选样本覆盖，再从已选端点下载视频并核对完整大小与 SHA256。不能从同一个第三方传输源取得唯一的校验依据。
+
+已有 FilmBench CSV 可复用：12,978,024 字节，SHA256 为 `6a474f3082ef503709af1d7e9b7336936d46a58a2fac28b05efcb6be5f577ce5`。它提供样本选择信息，不包含所需的逐视频 SHA256；现有 `mode=plan` 清单也不能替代官方逐文件目录。此方案尚未加入 `prepare_datasets.py`，本次没有新增或暗示已存在的 catalog CLI。先用已完整校验的 GenBuster 10 条运行模型，无需等待 FilmBench 元数据或其余数据集。
 
 ## 矩池云官方提供的换源方式
 

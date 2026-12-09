@@ -16,6 +16,7 @@ native_checkpoint="${NATIVE_SCALE_CHECKPOINT:-}"
 native_base="${NATIVE_SCALE_BASE:-}"
 native_source="${NATIVE_SCALE_SOURCE:-}"
 device="${AIDETECT_DEVICE:-cuda:0}"
+model_selection="${AIV_MODELS:-both}"
 
 usage() {
   cat <<'USAGE'
@@ -23,6 +24,7 @@ Usage: bash scripts/run_baselines.sh --manifest FILE --outdir NEW_DIRECTORY [opt
 
   --manifest FILE           Shared JSONL; default $AIDETECT_MANIFEST or DATA_ROOT/manifests/smoke.jsonl
   --outdir DIR              New directory for logs, manifests, predictions and report
+  --models SELECTION        both (default), defakerone2, or native_scale; also $AIV_MODELS
   --data-root DIR           Resolve relative video paths (default: manifest parent)
   --defaker-model DIR       Local DefakerOne2 preview directory (optional pinned online load)
   --native-checkpoint FILE  Official Native-Scale 720p checkpoint at another location
@@ -45,12 +47,13 @@ USAGE
 while (($#)); do
   case "$1" in
     -h|--help) usage; exit 0 ;;
-    --manifest|--outdir|--data-root|--defaker-model|--native-checkpoint|--native-base|--native-source|--defaker-config|--native-config|--defaker-python|--native-python|--python|--device)
+    --manifest|--outdir|--models|--data-root|--defaker-model|--native-checkpoint|--native-base|--native-source|--defaker-config|--native-config|--defaker-python|--native-python|--python|--device)
       if (($# < 2)) || [[ -z "$2" ]]; then
         printf 'Missing value for %s\n' "$1" >&2; exit 2
       fi
       case "$1" in
         --manifest) manifest="$2" ;; --outdir) outdir="$2" ;;
+        --models) model_selection="$2" ;;
         --data-root) data_root="$2" ;; --defaker-model) defaker_model="$2" ;;
         --native-checkpoint) native_checkpoint="$2" ;; --native-base) native_base="$2" ;;
         --native-source) native_source="$2" ;; --defaker-config) defaker_config="$2" ;;
@@ -62,6 +65,11 @@ while (($#)); do
     *) printf 'Unknown argument: %s\n' "$1" >&2; usage >&2; exit 2 ;;
   esac
 done
+case "${model_selection}" in
+  both) models=(defakerone2 native_scale) ;;
+  defakerone2|native_scale) models=("${model_selection}") ;;
+  *) printf '%s\n' '--models must be both, defakerone2, or native_scale.' >&2; exit 2 ;;
+esac
 if [[ -z "${manifest}" && -n "${data_root}" ]]; then
   manifest="${data_root}/manifests/smoke.jsonl"
 fi
@@ -70,14 +78,14 @@ if [[ -z "${manifest}" || -z "${outdir}" ]]; then
 fi
 
 # Validation and manifest locking happen before allocating either GPU model.
-if ! "${control_python}" - "${manifest}" "${data_root}" "${outdir}" <<'PY'
+if ! "${control_python}" - "${manifest}" "${data_root}" "${outdir}" "${models[@]}" <<'PY'
 from collections import Counter
 from datetime import datetime, timezone
 import hashlib, json
 from pathlib import Path
 import sys
 
-source, root_arg, destination = sys.argv[1:]
+source, root_arg, destination, *models = sys.argv[1:]
 source = Path(source).expanduser().resolve()
 root = Path(root_arg).expanduser().resolve() if root_arg else source.parent
 out = Path(destination).expanduser().resolve()
@@ -113,7 +121,7 @@ locked = "".join(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n" for
 metadata = {"status": "prepared", "started_at": datetime.now(timezone.utc).isoformat(),
             "source_manifest": str(source), "source_manifest_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
             "locked_manifest_sha256": hashlib.sha256(locked.encode()).hexdigest(),
-            "samples": len(rows), "expected_predictions": 2 * len(rows),
+            "samples": len(rows), "models": models, "expected_predictions": len(models) * len(rows),
             "datasets": dict(Counter(row["dataset"] for row in rows)),
             "preflight_sample_id": rows[0]["sample_id"]}
 (out / "status.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -155,7 +163,7 @@ run_model() {
 }
 
 native_config_status=0
-if [[ -n "${native_checkpoint}${native_base}${native_source}" ]]; then
+if [[ "${model_selection}" != defakerone2 && -n "${native_checkpoint}${native_base}${native_source}" ]]; then
   if "${native_python}" - "${native_config}" "${outdir}/runtime-configs/native_scale.yaml" \
     "${native_checkpoint}" "${native_base}" "${native_source}" >"${outdir}/logs/native_config.log" 2>&1 <<'PY'
 from pathlib import Path
@@ -176,7 +184,7 @@ PY
 fi
 
 declare -A preflight_status
-for model in defakerone2 native_scale; do
+for model in "${models[@]}"; do
   output="${outdir}/preflight/${model}.jsonl"
   log="${outdir}/logs/${model}_preflight.log"
   printf 'Starting %s preflight; log: %s\n' "${model}" "${log}"
@@ -206,7 +214,7 @@ PY
 done
 
 failed=0
-for model in defakerone2 native_scale; do
+for model in "${models[@]}"; do
   output="${outdir}/${model}.jsonl"
   log="${outdir}/logs/${model}_batch.log"
   if [[ "${preflight_status[${model}]}" -ne 0 ]]; then
@@ -224,9 +232,11 @@ for model in defakerone2 native_scale; do
   record_stage "${model}" batch "${code}" "${log}"
 done
 
+prediction_args=()
+for model in "${models[@]}"; do prediction_args+=("${model}=${outdir}/${model}.jsonl"); done
 if "${control_python}" "${project_root}/scripts/evaluate.py" \
   --manifest "${locked_manifest}" \
-  --predictions "defakerone2=${outdir}/defakerone2.jsonl" "native_scale=${outdir}/native_scale.jsonl" \
+  --predictions "${prediction_args[@]}" \
   --outdir "${outdir}/evaluation" >"${outdir}/logs/evaluation.log" 2>&1; then
   evaluation_code=0
 else

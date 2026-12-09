@@ -26,6 +26,8 @@ import urllib.request
 
 MAX_BODY_BYTES = 4_000_000
 DEFAULT_SAMPLE_BYTES = 2_000_000
+DEFAULT_MODEL_SAMPLE_BYTES = 262144
+DEFAULT_MODEL_TIMEOUT_SECONDS = 30
 UV_FILENAME = "uv-0.9.4-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
 UV_RELATIVE = "packages/fa/8a/235e90024d54aa62a5a4f0afe05ae2be3d039ecb90e3cc0048e50bb14b8d/" + UV_FILENAME
 HF_PATH = "datasets/JoeLeelyf/ViF-CoT-4K/resolve/c9e9b30e47e216f72c50664c43750674a79c0ded/source_videos.zip"
@@ -202,7 +204,35 @@ def initial_state(source, count):
             "elapsed_s": None, "bytes_per_second": None, "transfer_bytes_per_second": None,
             "final_url": None, "final_domain": None, "redirects": [],
             "tls_validation_required": True, "tls_verified": False,
+            "http_response_received": False, "range_validated": False,
             "full_file_sha256_verified": False, "error": None}
+
+
+def describe_outcome(state):
+    """Separate a bounded sample failure from evidence of download reachability."""
+    state["sample_complete"] = state["bytes_read"] == state["requested_bytes"]
+    if state["success"]:
+        outcome = "complete_valid_sample"
+    elif 0 < state["bytes_read"] < state["requested_bytes"]:
+        outcome = "reachable_partial_sample"
+    elif state["sample_complete"]:
+        outcome = "sample_validation_failed"
+    elif state.get("range_validated"):
+        outcome = "reachable_no_body_sample"
+    elif state.get("http_response_received"):
+        outcome = "http_response_without_valid_sample"
+    else:
+        outcome = "connection_not_established_by_probe"
+    state["probe_outcome"] = outcome
+    return state
+
+
+def group_budget(group, sample_bytes, timeout_seconds,
+                 model_sample_bytes=DEFAULT_MODEL_SAMPLE_BYTES,
+                 model_timeout_seconds=DEFAULT_MODEL_TIMEOUT_SECONDS):
+    if group == "hf_model":
+        return {"sample_bytes": model_sample_bytes, "timeout_seconds": model_timeout_seconds}
+    return {"sample_bytes": sample_bytes, "timeout_seconds": timeout_seconds}
 
 
 def probe_worker(connection, source, count, socket_timeout):
@@ -222,8 +252,12 @@ def probe_worker(connection, source, count, socket_timeout):
         with opener.open(make_request(source["url"], count), timeout=socket_timeout) as response:
             state.update(http_status=response.status, final_url=redact_url(response.geturl()),
                          final_domain=urllib.parse.urlsplit(response.geturl()).hostname,
-                         tls_verified=True, content_range=response.headers.get("Content-Range"))
+                         tls_verified=True, http_response_received=True,
+                         content_range=response.headers.get("Content-Range"))
+            connection.send(("progress", state))
             validate_response(response.status, response.headers, count, artifact["size_bytes"])
+            state["range_validated"] = True
+            connection.send(("progress", state))
             reader = getattr(response, "read1", response.read)
             while state["bytes_read"] < count:
                 amount = 1 if not state["bytes_read"] else min(65536, count - state["bytes_read"])
@@ -252,6 +286,7 @@ def probe_worker(connection, source, count, socket_timeout):
         state["elapsed_s"] = time.monotonic() - started
         state["error"] = clean_error(error)
         if isinstance(error, urllib.error.HTTPError):
+            state.update(http_response_received=True, http_status=error.code)
             error.close()
     finally:
         connection.send(("final", state))
@@ -261,7 +296,9 @@ def probe_worker(connection, source, count, socket_timeout):
 def run_bounded(source, count, seconds):
     context = multiprocessing.get_context("spawn")
     receiver, sender = context.Pipe(duplex=False)
-    process = context.Process(target=probe_worker, args=(sender, source, count, min(6.0, seconds)))
+    # The parent bounds DNS, redirects and all reads together. Do not silently
+    # impose a shorter socket timeout than the caller's configured budget.
+    process = context.Process(target=probe_worker, args=(sender, source, count, seconds))
     state = initial_state(source, count)
     start = time.monotonic()
     process.start()
@@ -289,7 +326,8 @@ def run_bounded(source, count, seconds):
         process.kill()
         process.join(timeout=0.3)
     receiver.close()
-    return state
+    state.update(timeout_seconds=seconds, socket_timeout_seconds=seconds)
+    return describe_outcome(state)
 
 
 def choose_sources(results, sources):
@@ -304,6 +342,7 @@ def choose_sources(results, sources):
                 if official is None or row["sample_sha256"] != official["sample_sha256"]:
                     row["success"] = False
                     row["error"] = {"type": "SampleMismatch", "message": "Successful channels returned different bytes for the identical requested range"}
+                    describe_outcome(row)
             successful = [row for row in successful if row["success"]]
         if not successful:
             selected[group] = None
@@ -369,6 +408,20 @@ def self_test():
     chosen = choose_sources(results, source)
     assert chosen["pypi"]["source_id"] == "pypi_tuna"
     assert results[2]["error"]["type"] == "SampleMismatch"
+    assert group_budget("hf_model", 2000000, 12) == {"sample_bytes": 262144, "timeout_seconds": 30}
+    assert group_budget("hf", 2000000, 12) == {"sample_bytes": 2000000, "timeout_seconds": 12}
+    assert group_budget("hf_model", 2000000, 12, 65536, 60) == {"sample_bytes": 65536, "timeout_seconds": 60}
+    model_sources = [row for row in SOURCES if row["group"] == "hf_model"]
+    partial = initial_state(model_sources[0], 262144)
+    partial.update(bytes_read=65536, http_response_received=True, range_validated=True)
+    assert describe_outcome(partial)["probe_outcome"] == "reachable_partial_sample"
+    assert partial["bytes_per_second"] is None
+    complete = initial_state(model_sources[1], 262144)
+    complete.update(success=True, bytes_read=262144, sample_sha256="test-only",
+                    bytes_per_second=1, final_domain="hf-mirror.com")
+    assert describe_outcome(complete)["probe_outcome"] == "complete_valid_sample"
+    # A slow complete sample remains eligible; a partial one has no ranking.
+    assert choose_sources([partial, complete], model_sources)["hf_model"]["source_id"] == model_sources[1]["id"]
     print(json.dumps({"self_test": "passed", "network_requests": 0, "speed_measurements": 0}))
 
 
@@ -377,8 +430,10 @@ def main():
     parser.add_argument("--output", type=Path, help="New JSON evidence file on persistent storage")
     parser.add_argument("--groups", nargs="+", choices=sorted(ARTIFACTS), default=["pypi"])
     parser.add_argument("--include-hf-mirror", action="store_true", help="Opt in to the public third-party HF-Mirror endpoint; no tokens")
-    parser.add_argument("--sample-bytes", type=int, default=DEFAULT_SAMPLE_BYTES, help="Same complete prefix per channel, 65536..4000000 bytes")
-    parser.add_argument("--timeout-seconds", type=float, default=12, help="Hard per-channel wall-clock limit, 1..60 seconds")
+    parser.add_argument("--sample-bytes", type=int, default=DEFAULT_SAMPLE_BYTES, help="PyPI/data sample bytes per channel, 65536..4000000 (default: 2000000)")
+    parser.add_argument("--timeout-seconds", type=float, default=12, help="PyPI/data per-channel wall-clock and socket limit, 1..60 seconds (default: 12)")
+    parser.add_argument("--model-sample-bytes", type=int, default=DEFAULT_MODEL_SAMPLE_BYTES, help="hf_model sample bytes, identical for all model channels (default: 262144)")
+    parser.add_argument("--model-timeout-seconds", type=float, default=DEFAULT_MODEL_TIMEOUT_SECONDS, help="hf_model per-channel wall-clock and socket limit, 1..60 seconds (default: 30)")
     parser.add_argument("--label", default="target-gpu", help="Optional non-secret region/run label; no hostname or IP is collected")
     parser.add_argument("--list-sources", action="store_true", help="Print pinned source metadata without accessing the network")
     parser.add_argument("--self-test", action="store_true", help="Offline local functional checks; no GPU or network")
@@ -386,13 +441,17 @@ def main():
     if args.self_test:
         self_test()
         return 0
-    if not 65536 <= args.sample_bytes <= MAX_BODY_BYTES or not 1 <= args.timeout_seconds <= 60:
+    if (not all(65536 <= count <= MAX_BODY_BYTES for count in (args.sample_bytes, args.model_sample_bytes))
+            or not all(1 <= seconds <= 60 for seconds in (args.timeout_seconds, args.model_timeout_seconds))):
         parser.error("Sample must be 65536..4000000 bytes and timeout 1..60 seconds")
     if args.include_hf_mirror and not {"hf", "hf_model"}.intersection(args.groups):
         parser.error("--include-hf-mirror requires an hf or hf_model group")
     sources = [source for source in SOURCES if source["group"] in args.groups and (not source.get("opt_in") or args.include_hf_mirror)]
+    budgets = {group: group_budget(group, args.sample_bytes, args.timeout_seconds,
+                                  args.model_sample_bytes, args.model_timeout_seconds) for group in args.groups}
     if args.list_sources:
-        print(json.dumps({"artifacts": {key: ARTIFACTS[key] for key in args.groups}, "sources": sources}, ensure_ascii=False, indent=2))
+        print(json.dumps({"artifacts": {key: ARTIFACTS[key] for key in args.groups}, "sources": sources,
+                          "sampling_by_group": budgets}, ensure_ascii=False, indent=2))
         return 0
     if args.output is None:
         parser.error("--output is required for an actual GPU-host probe")
@@ -408,17 +467,21 @@ def main():
               "python_version": platform.python_version(), "machine_architecture": platform.machine(),
               "sample_bytes_per_source": args.sample_bytes, "maximum_body_bytes_per_source": MAX_BODY_BYTES,
               "timeout_seconds_per_source": args.timeout_seconds,
+              "sampling_by_group": budgets,
               "credentials_used": False, "environment_proxy_settings_used": False,
               "artifacts": {key: ARTIFACTS[key] for key in args.groups}, "sources": sources, "results": [],
               "limitations": ["Small-prefix throughput is an estimate for this host and time, not a sustained large-file benchmark.",
                               "HTTP byte ranges and equal complete sample lengths are required; unsupported or incomplete channels are excluded.",
+                              "An incomplete sample can demonstrate reachability without qualifying for throughput ranking; it does not prove a source cannot download.",
+                              "PyPI/data legacy scalar budgets are overridden for hf_model by sampling_by_group; compare speeds only within the same group.",
                               "A successful speed probe does not verify the complete artifact. Full download must match the pinned size and SHA256.",
                               "PyPI, PyTorch CUDA wheels, GitHub releases and Hugging Face are separate download routes; do not transfer rankings between them.",
                               "HTTPS redirects outside reviewed provider domains fail closed and require source review."]}
     for source in sources:
-        result = run_bounded(source, args.sample_bytes, args.timeout_seconds)
+        budget = budgets[source["group"]]
+        result = run_bounded(source, budget["sample_bytes"], budget["timeout_seconds"])
         report["results"].append(result)
-        print(json.dumps({key: result[key] for key in ("source_id", "success", "bytes_read", "ttfb_s", "bytes_per_second", "final_domain", "error")}, ensure_ascii=False), flush=True)
+        print(json.dumps({key: result[key] for key in ("source_id", "success", "probe_outcome", "bytes_read", "ttfb_s", "bytes_per_second", "final_domain", "error")}, ensure_ascii=False), flush=True)
     report["selected"] = choose_sources(report["results"], sources)
     report["finished_at_utc"] = utc_now()
     report["status"] = "selected" if all(report["selected"].values()) else "some_groups_have_no_eligible_source"
