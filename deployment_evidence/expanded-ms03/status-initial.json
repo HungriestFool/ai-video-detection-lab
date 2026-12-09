@@ -1,0 +1,41 @@
+{
+  "submission": "20261209-ms-03",
+  "run": "expanded-20261209-ms-03-r1",
+  "state": "running",
+  "stage": "initializing",
+  "updated_at_utc": "2026-12-09T12:40:23.577655+00:00",
+  "expected_baseline_predictions": 600,
+  "stage_exit_codes": {},
+  "elapsed_s": 0.0,
+  "prediction_progress": {
+    "defakerone2": {
+      "rows": 0,
+      "valid_rows_pending_evaluation": 0
+    },
+    "native_scale": {
+      "rows": 0,
+      "valid_rows_pending_evaluation": 0
+    }
+  },
+  "plan": {
+    "unique_videos": 300,
+    "baseline_predictions": 600,
+    "per_dataset": {
+      "genbuster-mini": {
+        "real": 50,
+        "ai": 50
+      },
+      "vif-cot": {
+        "real": 50,
+        "ai": 50
+      },
+      "filmbench": {
+        "real": 0,
+        "ai": 100
+      }
+    },
+    "finetuning": false,
+    "rechecks_separate_from_baseline": true,
+    "recheck_protocol": "overlapping_original_frame_windows_not_single_whole_video_forward"
+  }
+}

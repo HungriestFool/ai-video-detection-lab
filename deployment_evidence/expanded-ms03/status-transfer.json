@@ -1,0 +1,20 @@
+{
+  "submission": "20261209-ms-03",
+  "run": "expanded-20261209-ms-03-r1",
+  "state": "running",
+  "stage": "native_shard_transfer",
+  "updated_at_utc": "2026-12-09T12:41:37.637861+00:00",
+  "expected_baseline_predictions": 600,
+  "stage_exit_codes": {},
+  "elapsed_s": 74.1,
+  "prediction_progress": {
+    "defakerone2": {
+      "rows": 0,
+      "valid_rows_pending_evaluation": 0
+    },
+    "native_scale": {
+      "rows": 0,
+      "valid_rows_pending_evaluation": 0
+    }
+  }
+}

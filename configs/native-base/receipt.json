@@ -1,0 +1,26 @@
+{
+  "repo_id": "Qwen/Qwen2.5-VL-3B-Instruct",
+  "revision": "66285546d2b821cf421d4f5eb2576359d3770cd3",
+  "source": "official_hugging_face_pinned_revision",
+  "files": [
+    {
+      "path": "config.json",
+      "size_bytes": 1373,
+      "sha256": "7ed3eed5be6924cc800e8a5e53fc405c1aab1aaf36bad65c33403b36c56827f5",
+      "expected_git_blob_sha1": "0ae1866f05ab0153ad293bdc92bb1b842c4d95b1",
+      "official_git_blob_verified": true,
+      "source_url": "https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct/resolve/66285546d2b821cf421d4f5eb2576359d3770cd3/config.json"
+    },
+    {
+      "path": "preprocessor_config.json",
+      "size_bytes": 350,
+      "sha256": "f2058c716eef96ccaed1cc1e2d0c08306b62586d535b28d9d08e691b2fab7ca0",
+      "expected_git_blob_sha1": "7f3b746825e5eef53ed8ed57a91df9e86ee62c0a",
+      "official_git_blob_verified": true,
+      "source_url": "https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct/resolve/66285546d2b821cf421d4f5eb2576359d3770cd3/preprocessor_config.json"
+    }
+  ],
+  "authentication_token_used": false,
+  "contains_language_model_weights": false,
+  "total_config_bytes": 1723
+}
