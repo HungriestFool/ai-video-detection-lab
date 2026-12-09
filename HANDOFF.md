@@ -1,71 +1,145 @@
 # 接手说明
 
-先读最新 [STATUS.md](STATUS.md)，再核对矩池云实时资源和提交收据。**截至 2026-12-09 11:01 UTC（北京时间 19:01）：新 ModelScope 实例 `wLgevX` 已创建、最新 UI 为启动中；原 A4000 `ZNNk5a` 仍保留。两条路线尚无完整主权重校验或模型预测，不能报告准确率。**
+先读 [STATUS.md](STATUS.md)。这是可续接的实验项目，不是已经取得准确率的完成报告。用户已经授权矩池云租卡付款、扩盘、必要时多卡、GitHub 建仓和持续更新，无须重复请求这些授权。
 
-## 当前运行中的任务
+## 最后已知状态与当前限制
 
-新提交 `AIV_MS_SUBMISSION_ID=20261209-ms-01` 使用独立入口 `scripts/run_modelscope_baseline.sh`。新实例选择 1 区 A4000、driver 580、PyTorch 2.6 / CUDA 12.4；实际环境待日志核验。顶层日志 `/mnt/AI_Video_Lab_20261209/modelscope-first-launch.log`；结果目录 `modelscope-baseline-20261209-ms-01/`，含 `status.json`、`weight-progress.jsonl`、`weight-receipt.json`、`first10/`。不要重复此 submission 或删除其目录。
+2026-12-09 **11:33 UTC / 北京时间 19:33**：`Zrm7EN` 正在运行，MS-03 日志为环境安装。约 11:36 UTC 本地执行环境离线，CUA 工具撤回，备用浏览器工具没有 originating browser context。此后云端结果尚未回读。GitHub connector 仍工作。
 
-已上传源码包 `ai_video_detection_lab_modelscope_v6.zip`（21 文件、70,270 字节），SHA256 `babc9dccf8242adb0c2e329e64c6b91bf8f56f773a41b4e7cca970becf36d470`。启动文件 `modelscope_v6_entrypoint.sh` 的 SHA256 为 `115ffc306b664f5e31b510e19c002eff86ee3efaa3305a70583c15ff64c0c8ab`。这版只包含首个模型的必要运行源码，不能据此认为 Native 新 setup 已在云端。
+**确认有效预测数仍为 0。** 控制连接掉线既不证明 GPU 任务停止，也不证明它成功。优先核对当前实例，勿重复租卡、勿重复 submission。
 
-以下为暂时保留的旧 HF 任务：
+## v8 部署身份
 
-- Submission：`defaker10-v5-20261209-01`；run：`20261209T102034Z-37`。
-- 原实例：1 区 A4000 16GB，平台显示 driver 560，PyTorch 2.6 / CUDA 12.4 镜像。
-- 已确认环境：Python 3.11.13、Torch 2.6 / Torchvision 0.21、Transformers 5.2，Qwen 类及 CUDA 检查通过。
-- 当前阶段：HF 主权重下载。已观察约 767 MB → 831 MB 增长；8/9 不是权重字节完成 89%，也不是模型已加载。
-- 当前输入：`/mnt/AI_Video_Lab_20261209/artifacts/data/manifests/prestaged-genbuster10.jsonl`，10 条已在云端验证。
+- 实例：`Zrm7EN`，1 区 RTX A4000 16GB，driver 580。
+- 镜像：`Pytorch 2.6.0_cuda_12.4`，Python 3.11。
+- 页面价格：¥1.35/小时。
+- Submission：`20261209-ms-03`。
+- 源码 ZIP：`ai_video_detection_lab_modelscope_v8.zip`，116,220 字节，32 文件。
+- ZIP SHA256：`434e33488da620f01c227b42fb04d78f10e1b0baa32d75736478964ed9f5f911`。
+- 入口：`modelscope_v8_entrypoint.sh`。
+- 入口 SHA256：`f073ee8b8b6312c1a772f1afbc427c8e0f92daac3ea0f02ab64c7a4526c9dbe7`。
+- 适配器修复文件 SHA256：`3514e9cda747eb44daecd34b64e8bf954ed14ebd6211d720362e2f0ee6483897`。
 
-**旧 HF 任务暂时保留。** 新 ModelScope 路线采用独立入口、提交标识和输出位置，不覆盖原下载、部分文件或收据。
+部署记录与入口位于 `deployments/modelscope_v8.json`、`deployments/modelscope_v8_entrypoint.sh`。代码修复提交：`f44c507a5bfd7f12e7b9ebc9de938d740008877e`，tree `1de8637d0a9405cb937a331982b3dd67b35e5136`。此文档提交可能更新 main，请以实际最新 main 为准。
 
-## 紧接着要做的事
+## 云端目录
 
-先回读新实例日志，确认源码校验、环境安装及国内源真实字节进度。原 HF 临时文件在此前增长到约 831 MB 后，后续观测尚无进一步增长；不要仅凭进程仍在或文件计数 8/9 判断它持续有有效吞吐。
+公共项目根：
+`/mnt/AI_Video_Lab_20261209`
 
-执行顺序是：**主权重到本地 SSD → 完整模型校验 → 单条预检 → GenBuster 10 条预测 → 若云端 30 条全部校验完成，再跑 30 条 → 独立 `models-ms` 副本**。旧任务保留期间，依据各自真实日志判断进度。
+| 内容 | 项目根下相对路径 |
+| --- | --- |
+| 顶层启动日志 | `modelscope-third-launch.log` |
+| MS 下载、持久化、首 10 条 | `modelscope-baseline-20261209-ms-03/` |
+| 两模型共享 30 条比较 | `comparison-20261209-ms-03/` |
+| 监督器状态与分阶段日志 | `session-20261209-ms-03/` |
+| 持久 Defaker 模型目标 | `artifacts/models-ms/20261209-ms-03/defakerone2/` |
+| 持久 Native 权重目标 | `artifacts/models/native_scale/Qwen2.5ViT-720p.pth` |
+| GenBuster 首 10 条清单 | `artifacts/data/manifests/prestaged-genbuster10.jsonl` |
+| 已上传共享 30 条清单 | `all-smoke30-verified.manifest.jsonl` |
 
-### ModelScope 已有证据
+当前实例本地 SSD：
+`/root/ai-video-modelscope-runtime/20261209-ms-03/`
 
-固定大权重下载 URL：
+其中 `project/` 是本轮代码，`venvs/defakerone2/` 和 `venvs/native-scale-comparison/` 是独立环境，`models/` 是推理使用的本地模型。释放实例前必须核验持久文件，不能把 SSD 当作网盘。
+
+## 真实历史结论
+
+1. **旧 HF 任务 / ZNNk5a**：环境与 GPU 检查通过，主权重传输极慢，曾看到部分文件约 767 MB → 831 MB，后续没有确认增长。8/9 是文件数，不是总字节 89%。该实例已释放。
+2. **MS-01 / wLgevX / v6**：下载器错误拒绝正常 HTTP 302，主权重收到 0 字节。不是服务器权限拒绝。约 20 MB 配套文件复制和校验约 0.4 秒。已释放。
+3. **MS-02 / q3841x / v7**：11:15:38–11:19:50 UTC 下载 4,426,558,864 字节，252.6 秒，约 17.5 MB/s。302 跳转到 `cdn-lfs-cn-1.modelscope.cn`，最终 206；11:20:30 九文件校验通过。617/617 权重条目加载成功。单条视频随后报 `AttributeError: 'list' object has no attribute 'shape'`，0 有效预测。
+4. 已用 Transformers 5.2 官方参数合并逻辑在 CPU 上复现：原嵌套 text/video kwargs 没有获得 `return_tensors`，导致 `input_ids` 是 list。v8 分别设置两个分支的 `return_tensors="pt"`，增加 Tensor 契约和完整 stderr traceback；采样、权重、分类阈值不变。
+5. MS-02 原流程在推理之后才保存权重，因失败没有持久化；其实例已释放，4.43 GB SSD 文件不可再用。v8 已改成先持久化。MS-02 comparison 目录曾于 11:23 UTC 出现，其成功状态未回读，不要用目录存在作完成证明。
+
+v7 原始日志在 `modelscope-baseline-20261209-ms-02/`，顶层 `modelscope-second-launch.log`。实测诊断已提交 [报告](reports/modelscope-network-diagnosis-20261209.md)。
+
+## 模型文件与推理配置
+
+### DefakerOne2 preview
+
+HF `qcf568/DefakerOne2`，锁定 revision：
+`00111bb17f534a42fa66ccd07bb82390a0019174`
+
+作者提供的 ModelScope `DanceText/DefakerOne2` 主权重固定地址：
 
 ```text
 https://modelscope.cn/api/v1/models/DanceText/DefakerOne2/repo?Revision=04557b12c4676fbeebded6fbbe1fd5173050ba50&FilePath=preview%2Fmodel.safetensors
 ```
 
-- 大小：**4,426,558,864 字节**。
-- SHA256：`1e89b8add074c082746481b080cfd079ff801b826e2397bf96ed6ed0b3ac3b7c`，与现有 HF catalog 一致。
-- 固定 commit 的官方元数据返回 200；本地 64 KiB 请求返回 206，最终域名 `modelscope.cn`，无重定向。这不是 GPU 持续下载速度证明。
-- 八个 preview 文件均已核对对应。计划仅从 ModelScope 下载大权重，另外七个 preview 文件和 README 从已完成的 HF 文件复制，最终仍用现有九文件 catalog 校验。
-- README 两边不同；不可替换成 ModelScope README。也不要下载整个当前 preview 目录，它包含本轮不需要的额外头文件。
+大小 4,426,558,864 字节；SHA256：
+`1e89b8add074c082746481b080cfd079ff801b826e2397bf96ed6ed0b3ac3b7c`。
 
-证据位于项目上一级 `deployment_evidence/modelscope-defaker2/`：`files-weight-pinned.json`、`preview-range-check.json`、`preview-hf-comparison.json`。普通搜索与 DeepSeek 补搜本轮均已成功。
+其余七个 preview 小文件和 HF README 从旧持久目录已完成的文件复制，全部用 `configs/defakerone2-preview.catalog.json` 验证。两边 README 不同，不替换；不要下载当前 ModelScope preview 里的额外视觉头/分割头。主权重 commit 早于部分小文件上传，也不要把该 commit 当作整个目录的统一快照。
 
-## 三套数据的交接状态
+配置 `configs/models/defakerone2_16gb.yaml`：总视频像素 8,388,608、2 FPS、最多 32 帧、BF16、SDPA。使用仅最后位置 logits，不保留 KV cache。这是低显存 video-only 适配，不是论文完整多分支复现，Real/Fake 分数也不是经过校准的概率。
 
-**本地既定 30 条全部完成下载和逐文件校验。** 当前云端只有 GenBuster 10 条确认完成校验。ViF 约 1.23 MB ZIP 的 UI 上传已完成，但云端 SHA 尚未读取；FilmBench 的 9 分片浏览器上传已取消，云端未就绪。十余分钟仅传输前两片约 4 MB，后续改由 GPU 从 HF-Mirror 直接下载 FilmBench，避免浏览器中转大文件。
+### Native-Scale / Qwen2.5ViT
 
-| 数据集 | 样本与本地视频字节数 | 可上传产物 |
+官方仓库 `mgiant/Qwen2.5ViT-AIGVDetection`，固定 commit：
+`f313500bc6f75a0fc53f01609c38912f36880247`。
+
+720p 权重 `Qwen2.5ViT-720p.pth`，1,337,515,374 字节，完整官方来源本地下载记录 SHA256：
+`1cd9c3b7b9ecfe68ccc121a556a7a9db551f50d672c904751e98540860021e3d`。
+该 SHA 是我们已完整下载副本的指纹，不是作者发布的签名。
+
+官方 Drive 文件 ID：`1XKOlVLgFK--dlTNC71O0pHcuhwmx0_Z6`。本地完整副本已校验；GPU 上下载/推理结果待核。公开调研未找到作者的同一权重国内镜像，README 的 ModelScope 链接是数据集，不是这个检测权重。
+
+离线源码已上传根目录：
+`native-scale-f313500bc6f75a0fc53f01609c38912f36880247.offline.tar.gz`
+SHA256 `dc1ccd86652e50028777f7738c5f64b8ae230cb04107a9d8de369cf41bf994c5`。
+
+基础模型只需 Qwen2.5-VL-3B 的配置/processor 文件，不下载语言模型权重。基础 revision：
+`66285546d2b821cf421d4f5eb2576359d3770cd3`。
+
+## 数据
+
+只有固定 smoke 30 条已完整下载到本地，不要写成完整训练集已到云端。
+
+| 数据集 | 完整集参考规模 | 本轮样本 |
 | --- | --- | --- |
-| GenBuster-mini | 5 真 + 5 AI；已在云端使用 | `genbuster-smoke10-verified.zip` |
-| ViF-CoT-4K | 5 真 + 5 AI；1,217,184 字节 | `vif-cot-smoke10-verified.zip` 已上传，云端校验待确认 |
-| FilmBench | 10 AI；150,029,032 字节 | 本地完整 ZIP 与 9 分片保留；上传已取消，改为 GPU 直接下载 |
+| GenBuster-200K-mini | 9,800：4,800 真 + 5,000 AI；ZIP 约 5.46 GB | 10：5 真 + 5 AI |
+| ViF-CoT source_videos | 7,004：3,502 真 + 3,502 AI；ZIP 约 1.29 GB | 10：5 真 + 5 AI，5 配对来源组 |
+| FilmBench | 9,213 AI-only，约 144 GB | 10 AI，5 剧情 prompt × Seedance2/KlingV3 |
 
-产物目录为 `/workspace/shared/ai_video_transfer`。其中 `all-smoke30-verified.manifest.jsonl` 合并了既定 30 条，另有 20 条新增数据清单、相对路径版本和逐包收据。绝对路径统一指向 `/mnt/AI_Video_Lab_20261209/artifacts/data`。
+已上传根目录的 GenBuster 包：
+`genbuster-smoke10-verified.zip`，SHA256 `13021f8f614465449838aabcdb5248777342895f684df499a137aa9d8d04e35f`。
 
-`stage_smoke30.py` 已用本地实际 30 条及 FilmBench 分片重组验证通过；这保留了重组能力，不表示仍继续上传分片，也不表示云端已经完成。ViF 使用固定 ZIP 成员 CRC32 并记录完整单文件 SHA256；没有下载和验证整个 1.29 GB ZIP。FilmBench 对照官方离线 catalog 的逐文件大小与 SHA256，已不再是仅有元数据。具体收据随包保留。
+已上传 ViF 包：
+`vif-cot-smoke10-verified.zip`，1,227,694 字节，SHA256
+`12a8b01bd12e8c4737ba168dc2e400096a9ad9ff505b38a8af1b548f1118a0da`。
 
-## 第二模型与评测约定
+共享 30 条清单 SHA256：
+`eeebbb584f202d419948616339aaa7c190701bcce00415242c3a94eafab06320`。
 
-Native-Scale 私有离线源码包及 hash 已备好，setup 尚未部署，GPU 前向和正式预测均未完成。后续接上已准备的 720p 检测权重与固定基础配置。
+FilmBench 本地 10 文件全部按官方文件 SHA 验证；浏览器分片上传已取消，云端部分同名文件不可视作完整文件。v8 从 HF-Mirror 正常下载固定 10 条，使用 `configs/filmbench-smoke10.catalog.json`，不依赖 GPU 访问官方 paths-info API。
 
-Defaker 使用 `configs/models/defakerone2_16gb.yaml`：8,388,608 总视频像素、2 FPS、最多 32 帧、BF16。该配置降低空间预算，不代表完整论文复现。两模型最终读取同一份已验证的 30 条清单，共 60 条正式预测；先得到的 10 条属于部署检查。
+原完整本地数据包在 `/workspace/shared/ai_video_transfer`。执行环境目前离线，文件能否恢复须恢复后再读。
 
-清单 `label` 是真值，预测为 `pred_label`，`true_label` 保留真值；错误和缺失不填成有效分数。FilmBench 全为 AI，只报告检出率与漏检。结果用 `scripts/evaluate.py` 生成，尚无有效预测时不报告准确率。
+## v8 继续执行与一次修复
 
-## 目录、授权与限制
+`modelscope_session.py` 先运行 MS baseline，再调用 v8 包内新版 `continue_comparison.sh`。后续要求持久模型完整校验，但不要求首 10 条推理成功。Defaker30 报错后仍尝试 Native；数据未校验就不强行开展正式比较。
 
-私有仓库：[HungriestFool/ai-video-detection-lab](https://github.com/HungriestFool/ai-video-detection-lab)。读取最新 `main`，不要把旧 v5 代码包当作当前新增脚本已经部署。
+**不要解压旧 comparison_v1 包覆盖新代码。** 它是历史补充包，v8 不再依赖它。
 
-持久根为 `/mnt/AI_Video_Lab_20261209`。当前日志、状态和结果在 `artifacts/runs/20261209T102034Z-37/`，视频在 `artifacts/data/`；原模型下载在 `artifacts/models/`。新 ModelScope 模型使用独立 `models-ms` 副本；运行环境与大文件下载优先本地 SSD，不能在不支持符号链接的 `/mnt` 上创建 venv。
+监督器在两轮初始任务结束后最多等待 2,700 秒。状态见 `session-20261209-ms-03/status.json`。只接受一次修复：
+- ready 文件：`repair-20261209-ms-03.ready.json`。
+- 字段：`submission` 必须等于 MS-03，`file` 为上传 ZIP 基名，`sha256` 为真实完整 ZIP hash。
+- ZIP 只包含 `scripts/`、`src/`、`configs/` 的普通文件，必须包含 `scripts/recover_modelscope_runtime.sh`。
+- **先完成 ZIP 上传，再上传 ready**。监督器会检查 hash、路径、大小，仅在原任务结束后替换代码并运行 recovery，不开网络控制端口。
+- recovery 参数是持久根与 submission。它应复用同卡 SSD/venv，并为新结果使用新目录，保留旧错误日志；不要调用会因 reservation 跳过的旧 submission 入口冒充重试。
+- 等待期结束或一次修复完成后监督器退出。不能假定平台已释放实例，必须检查并显式释放不用的实例。
 
-用户已授权租卡付款、扩盘、建仓和多租卡。保留真实退出码、样本数、失败数及 hash 收据，不覆盖旧结果。继续正常平台批处理；SSH 未连通，Jupyter 的安全拒绝不得通过代理、转发或替代 URL 绕过。仓库只放代码、配置和脱敏证据，不放凭据、原始模型或视频。
+也可在确认无需修复后上传 `finish-20261209-ms-03.json`，内容为 `{"submission":"20261209-ms-03","finish":true}` 结束等待；不应在未回读结果前这么做。
+
+## 恢复操作顺序
+
+1. 查 `Zrm7EN` 当前状态与计费，确认是否仍在运行。
+2. 读取 MS-03 的 `status.json`、`weight-receipt.json`、`weight-progress.jsonl`、first10 预检/批量日志与 JSONL。
+3. 读取 comparison 的 `status.json`、`logs/`、锁定 manifest、两模型 JSONL 和 `evaluation/report.md`。
+4. 核对有效预测数与预期数。正式目标为共享 30 条 × 2 模型 = 60 条；预检及重复首 10 条不重复计数。
+5. 若失败，先取得完整 traceback，核对监督器是否仍等待修复，再投放一个具体修复包。
+6. 完整模型和结果确认持久保存后，释放不用的实例。
+
+每套数据 10 条仅用于部署检查，不能可靠排名；5 个配对/剧情来源组须避免后续训练测试泄漏。FilmBench 全 AI，报告检出率和漏检，不报告平衡准确率/AUC。保留错误、缺失、空分数，不编造模型结果。
+
+项目与交接同步到私有 GitHub；仓库不放密码、令牌、原始模型或视频。/mnt 不支持符号链接，不在网盘上建 venv。SSH 当前未连通；曾受安全策略拒绝的 Jupyter 页面不应通过代理/IP/其他界面绕过。

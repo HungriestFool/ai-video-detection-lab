@@ -6,7 +6,7 @@
   "entrypoint": "modelscope_v8_entrypoint.sh",
   "entrypoint_sha256": "f073ee8b8b6312c1a772f1afbc427c8e0f92daac3ea0f02ab64c7a4526c9dbe7",
   "prepared_at_utc": "2026-12-09T11:27:28.333312+00:00",
-  "state": "submitted_starting",
+  "state": "last_observed_running_environment_setup",
   "files": [
     {
       "path": "scripts/cloud_job.sh",
@@ -143,5 +143,9 @@
   "region": "1",
   "driver": 580,
   "image": "Pytorch 2.6.0_cuda_12.4",
-  "hourly_cny": 1.35
+  "hourly_cny": 1.35,
+  "last_observed_utc": "2026-12-09T11:33:07Z",
+  "control_connection_lost_utc_approx": "2026-12-09T11:36:00Z",
+  "confirmed_valid_predictions": 0,
+  "remote_progress_after_disconnect": "unverified"
 }
