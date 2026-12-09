@@ -298,6 +298,39 @@ class DefakerOne2:
         start = time.perf_counter()
         self.failure_context["stage"] = "decode_video"
         video, metadata = decode_video(path, settings)
+        return self._predict_decoded(path, video, metadata, start)
+
+    def predict_frames(self, video: Any, metadata: Any, *, source_path: Path,
+                       frame_indices: list[int], timestamps_s: list[float]) -> dict[str, Any]:
+        """Score one already-decoded RGB window with the same baseline classifier.
+
+        This entry point never decodes, samples or re-encodes the source video.
+        The caller supplies metadata whose frame positions encode the intended
+        presentation timestamps; integer source indices remain separate below.
+        """
+        self.failure_context = {"stage": "validate_rgb_window"}
+        shape = getattr(video, "shape", ())
+        if len(shape) != 4 or shape[-1] != 3 or not 1 <= shape[0] <= self.settings.max_frames:
+            raise ValueError("RGB window must have shape T,H,W,3 within max_frames")
+        if str(getattr(video, "dtype", "")) != "uint8":
+            raise ValueError("RGB window must contain original uint8 decoder pixels")
+        if len(frame_indices) != shape[0] or len(timestamps_s) != shape[0]:
+            raise ValueError("Frame indices and presentation timestamps must match the RGB window")
+        if self.device.type == "cuda":
+            self.torch.cuda.synchronize(self.device)
+            self.torch.cuda.reset_peak_memory_stats(self.device)
+        result = self._predict_decoded(source_path, video, metadata, time.perf_counter())
+        result["diagnostics"].update(
+            sampled_frame_indices=list(frame_indices), sampled_timestamps_s=list(timestamps_s),
+            timestamp_source="decoded_frame_pts_relative_to_first_frame",
+            processor_frame_positions=list(metadata.frames_indices), input_frame_count=int(shape[0]),
+        )
+        return result
+
+    def _predict_decoded(self, path: Path, video: Any, metadata: Any, start: float) -> dict[str, Any]:
+        # Shared original processor/forward/scoring body. The baseline predict()
+        # keeps its original decoder, sampling, prompt, settings and timer start.
+        torch, settings = self.torch, self.settings
         self.failure_context.update(stage="chat_template", decoded_video_type=type(video).__name__,
                                     decoded_video_shape=list(getattr(video, "shape", ())),
                                     video_metadata_type=type(metadata).__name__)
