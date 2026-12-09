@@ -50,6 +50,31 @@ The program never downloads all 144 GB of FilmBench implicitly. That requires an
 
 Downloads resume from .part files after interruption. A server that ignores a resume request causes a restart of that partial download, not concatenation of incompatible bytes. An existing complete file with an incorrect checksum produces an error for inspection rather than being silently overwritten.
 
+### FilmBench when the GPU host cannot reach the official metadata API
+
+The optional `--filmbench-catalog` uses the bundled, reviewed official file metadata instead of making one `paths-info` request per video:
+
+```bash
+python scripts/prepare_datasets.py \
+  --root /mnt/ai-video-data --datasets filmbench --mode smoke \
+  --hf-endpoint https://hf-mirror.com \
+  --filmbench-catalog configs/filmbench-smoke10.catalog.json
+```
+
+On 2026-12-09, one credential-free request to the [official pinned paths-info API](https://huggingface.co/api/datasets/skylenage/FilmBench/paths-info/1ac4811a5553935c8c4ac56a55ecb2e3c9ee99b8) returned HTTP 200 and all ten selected paths with positive file sizes and valid LFS SHA256 values. The ten videos total **150,029,032 bytes**. This establishes their download metadata, not that the videos have been downloaded or decoded.
+
+The committed catalog records the official source URL, repo, revision, retrieval time, original response SHA256 and each path, byte size and SHA256. Its complete file SHA256 is pinned in the preparation script:
+
+```text
+ed61b75b03167f7743c40379377b0aaac376e62d5cd4a2aab17b8b144c4163f4
+```
+
+The loader checks this hash, the fixed repo/revision and CSV identity, safe canonical video paths, unique entries, positive sizes, valid SHA256 values and coverage of every selected video. It records the catalog hash in the sample rows and the catalog provenance in `manifests/filmbench/summary.json`. It does not use metadata from the third-party download endpoint as its trust source. Each complete video still has to match its official size and SHA256 before `available=true` is recorded.
+
+The bundled catalog covers the unchanged seed-2026 ten-video selection only. A different seed or `--full-filmbench` must have complete reviewed metadata; insufficient coverage produces an error before video downloads and does not fall back silently to the blocked API. Without `--filmbench-catalog`, the existing live official API behavior remains unchanged.
+
+CSV download, its fixed full-file SHA256 and sample selection are unchanged. An already verified `metadata/filmbench_videos.csv` is reused; otherwise it is downloaded through the selected public endpoint. The catalog is not a replacement for that CSV. Plan mode still leaves video availability false and video SHA256 null, because no video bytes have been verified.
+
 ## Manifests
 
 The ready-to-run combined baseline manifest is:

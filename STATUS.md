@@ -1,50 +1,66 @@
 # 当前进度
 
-更新日期：2026-12-09（Asia/Shanghai）。接手以 `main` 最新文档、平台实时状态和对应 submission 的证据为准。
+证据截至：2026-12-09 **10:32 UTC / 北京时间 18:32**。接手以 `main` 最新文档、平台实时状态及对应 submission 的证据为准。
 
 ## 当前结论
 
-**网络诊断已实际完成；并非所有公网下载都失败。诊断 A4000 已确认释放，运行 3 分钟、现金计费 ¥0.00，当前没有本任务 GPU 运行。模型推理仍为 0，完整权重和云端测试视频尚未齐备。**
+**v5 的 Defaker 环境安装已完成，Torch 2.6、Torchvision 0.21、Transformers 5.2 的 Qwen 类及 CUDA 检查通过。10:23:13 UTC 开始下载 Defaker 权重，文件计数显示 8/9 完成，但 4.43 GB 主权重尚未确认完整校验；模型预测仍为 0。** 现有任务处于权重下载阶段，不要重复租卡或重复提交。
 
-本地已下载并验证 **GenBuster-mini 10 条（5 真 + 5 假）**，已发起上传，云端完整性校验尚待执行。下一步优先把这 10 条预上传，为 **Defaker 首轮**准备输入，不等待 FilmBench 或 Native-Scale 全部准备完成。Defaker 权重仍须到位并校验，不能将样本准备等同于部署成功。
+**GenBuster-mini 10 条（5 真 + 5 假）已经在云端逐文件验证，并锁定为本次输入。** 下一门槛是完整 Defaker 权重下载和校验、单条模型预检，再取得 10 条正式预测。8/9 是文件数量，不能当作大权重的字节完成率；环境和 CUDA 通过不等于模型前向已完成。
 
-## 实测网络结果
+## 本次提交与配置
 
-诊断时间为 2026-12-09 **10:06:08–10:07:02 UTC / 北京时间 18:06:08–18:07:02**。独立诊断入口退出 0；分组下载探针退出 1，原因是模型下载组没有通过完整 2 MB / 12 秒的测试。详细数据见 [网络诊断报告](reports/network-diagnosis-20261209.md)。
-
-| 项目 | 实测结果 |
+| 项目 | 当前配置或已确认事实 |
 | --- | --- |
-| PyPI 包样本 | 官方、TUNA、USTC 入口均取得完整 2,000,000 字节；本轮最快为 USTC 入口，最终重定向至 TUNA，约 **1.13 MB/s** |
-| HF 数据镜像 | 2 MB 成功，用时 **6.316 秒**，约 **0.317 MB/s** |
-| HF 模型镜像 | 64 KiB 小探针成功；2 MB 测试在 12 秒内只收到 **674,669 字节**，不满足模型源选择条件 |
-| 官方 HF / GitHub / Google Drive | 本次测试的目标请求失败或超时；不代表这些站点的所有路径永久不可用 |
-| 已找到的镜像环境 | `/root/miniconda3/envs/myconda/bin/python`：Python **3.11.13**、Torch **2.6.0+cu124**、Torchvision **0.21.0+cu124** |
+| Submission | `defaker10-v5-20261209-01`，已提交，勿复用 |
+| 实际 run | `20261209T102034Z-37` |
+| 硬件/镜像 | A4000，1 区，16GB，平台显示 driver 560；PyTorch 2.6 / CUDA 12.4 镜像；已回读运行日志 |
+| 模型选择 | `AIV_MODELS=defakerone2`，仅运行 Defaker |
+| 输入 | `AIV_INPUT_MANIFEST=/mnt/AI_Video_Lab_20261209/artifacts/data/manifests/prestaged-genbuster10.jsonl` |
+| 解释器 | `/root/miniconda3/envs/myconda/bin/python`，本次已确认 Python 3.11.13 |
+| 环境/测速 | `AIV_REUSE_IMAGE_TORCH=1`、`AIV_PROBE_DOWNLOAD_SOURCES=1` |
+| Defaker 配置 | `configs/models/defakerone2_16gb.yaml`，8,388,608 总视频像素、2 FPS、最多 32 帧、BF16 |
+| 当前目标 | 先 1 条预检，再 **10 条正式预测**；不等待 FilmBench 或 Native-Scale |
 
-这是诊断实例上的短样本测试，不能证明完整 GB 级权重已经能稳定下载，也不能推出“没有外网”或“必须使用 VPN”。正确解释器路径已确认；CUDA 计算和模型前向尚未验证。
+10:20:34 UTC（北京时间 18:20:34）已归档旧锁 `20261209T091929Z-20`；对应旧 A30 已确认停止。入口只允许这个前缀，其他锁保留不删。归档证据保存在 `stale-lock-20261209T091929Z.json`。
 
-## 数据进度与当前优先级
+v5 模型组采用 **256 KiB / 30 秒**，已完整读到 HF 镜像样本，用时约 **12.2 秒、21.5 KB/s**，选中该模型入口。包源选中清华，2 MB 样本约 **1.483 MB/s**。这与旧诊断的 2 MB / 12 秒规则不同，不能把选源成功解释为完整权重已下载。
 
-本地清单：`/workspace/scratch/614633324d6f/local-smoke-data/manifests/genbuster-mini/smoke10.jsonl`。10 个文件均存在，带 SHA-256 和 `available=true`；清单 SHA-256 为 `e32b197be3eb9c4afb69be5a01bd52e87cec6ab4c1df9ab285ee7bd75acd5baa`。
+10:21:34 UTC（北京时间 18:21:34）进入 `setup_defakerone2`，依赖安装随后完成；镜像 Torch 复用、Qwen 类导入与 CUDA 检查通过，日志记录 `bf16_cuda_probe_passed=true`、`torchvision_cpu_probe_passed=true`。Transformers 5.2.0 的 10.4 MB 包曾显示约 8.9 MB/s，这是该包读数，不能外推模型速度。**10:23:13 UTC（北京时间 18:23:13）开始 Defaker 权重下载**，主权重 4,426,558,864 字节尚未完成可确认的完整校验。
 
-该次本地对照下载在 360 秒预算到期、刚开始 ViF 阶段时以 124 退出。**ViF 与 FilmBench 尚未完成；不能将预算到期直接归为源文件不可下载。** GenBuster 这 10 条已发起上传，云端完整性校验尚待执行。
+日志出现 egress（传出流量）额度预警，**截至本次证据尚未观察到硬性网络拒绝**。预警归属及其对下载的影响未确认，不能归因为用户矩池云配额耗尽。
 
-总目标仍是两模型对同一 30 条视频产生 60 条正式预测。本轮采用 `smoke`，两个混合数据集全量下载推后；先完成 Defaker 在已备好的 10 条上的首轮，再扩展剩余数据和另一模型。
+本次证据：项目上一级 `deployment_evidence/defaker_v5_first-baseline.log`。原始环境标识不随文档提交。
 
-## 代码与部署记录
+## 已上传版本和数据
 
-- 私有仓库：[HungriestFool/ai-video-detection-lab](https://github.com/HungriestFool/ai-video-detection-lab)。最新已知 `main` checkpoint：[`6c7b6b3`](https://github.com/HungriestFool/ai-video-detection-lab/commit/6c7b6b3)。本次文档更新将形成后续提交。
-- v4 源码提交：`31b12ec2ef642d26f5c4bdbdd6dac2bcad11e8aa`，37 文件；已上传 ZIP 122,048 字节，SHA-256 `4fda7b1e6f38dc3a4ac2b2495607a7d78caa0f3f4969a518093338e630e0f8e5`。
-- `baseline-v4-20261209-01` 曾因旧 `.cloud_job.lock` 退出 1；平台重启被 submission 去重跳过，对应实例已释放。没有证据表明 `baseline-v4-20261209-02` 已启动。
-- 独立诊断 `network-diagnosis-20261209-01` 已完成并释放；它不是模型推理任务，也没有完成权重下载。
+- 私有仓库：[HungriestFool/ai-video-detection-lab](https://github.com/HungriestFool/ai-video-detection-lab)。v5 `main` 提交：[`319cbbad1c930e9894248519701d1f601dfe6a25`](https://github.com/HungriestFool/ai-video-detection-lab/commit/319cbbad1c930e9894248519701d1f601dfe6a25)。本次状态更新将形成后续提交。
+- v5 代码 ZIP：**42 文件、139,456 字节**，SHA-256 `113f8added93d918c143826dd04c80c49d21348a4cda73139c9fff103a652d4d`，UI 上传完成。
+- 数据 ZIP `genbuster-smoke10-verified.zip`：**6,640,827 字节**，SHA-256 `13021f8f614465449838aabcdb5248777342895f684df499a137aa9d8d04e35f`；`scripts/stage_genbuster_smoke.py` 已在云端完成 10 条校验并生成输入清单。
+- 本地原始清单：`/workspace/scratch/614633324d6f/local-smoke-data/manifests/genbuster-mini/smoke10.jsonl`，SHA-256 `e32b197be3eb9c4afb69be5a01bd52e87cec6ab4c1df9ab285ee7bd75acd5baa`；本地 10 个文件已验证。
 
-## 下一步与边界
+此前本地下载在 360 秒预算到期、开始 ViF 时退出 124，ViF/FilmBench 未完成。总目标仍是共享 30 条视频、两模型共 60 条正式预测；当前先拿到 Defaker 的 10 条结果，两个混合数据集全量下载和微调继续后置。
 
-先预上传已校验的 GenBuster 10 条，并明确 Defaker 权重的传输/校验路线；完整权重下载需要独立证据。重用本次确认的 Python/Torch 环境时，仍需在新实例验证实际路径及 CUDA。后续运行前核对遗留锁所属任务已停止，保留证据后处理；不要复用已消耗的 submission 或重复租卡。
+FilmBench 官方元数据离线目录及加载实现已在**本地源码完成，尚未部署到当前 v5**：`configs/filmbench-smoke10.catalog.json`，目录文件 2,380 字节，覆盖 10 条预选视频，其登记大小合计 **150,029,032 字节**。这只是元数据，**没有下载这 10 个视频**。用法与校验说明见 [下载说明](docs/downloads.md)。
 
-SSH 仍未连通，Jupyter 页面被浏览器安全策略拒绝，不能绕过；继续正常平台批处理。用户已授权租卡、扩盘、建仓和多租小卡，但显存不能直接相加。当前没有推理准确率或微调结果；13 项本地测试不替代 GPU 验证。
+## 先前实测证据与当前限制
 
-## 后续首模型运行配置（尚待云端验证）
+独立诊断 `network-diagnosis-20261209-01` 于 2026-12-09 10:06:08–10:07:02 UTC（北京时间 18:06:08–18:07:02）完成，实例已释放，运行 3 分钟、现金计费 ¥0.00；它不是当前新实例。详见 [静态网络诊断报告](reports/network-diagnosis-20261209.md)。
 
-已加入单模型和预置清单入口：`AIV_MODELS=defakerone2`，`AIV_INPUT_MANIFEST=/mnt/AI_Video_Lab_20261209/artifacts/data/manifests/prestaged-genbuster10.jsonl`。这轮只期望 10 条正式预测，另有 1 条预检，不算完成最初的 60 条目标。
+| 诊断项目 | 历史实测结果 |
+| --- | --- |
+| PyPI 包样本 | 三入口均取得完整 2 MB；USTC 入口最终跳转 TUNA，本轮约 1.13 MB/s |
+| HF 数据镜像 | 2 MB / 6.316 秒，约 0.317 MB/s |
+| HF 模型镜像 | 64 KiB 成功；旧 2 MB / 12 秒规则下仅收 674,669 字节 |
+| 官方 HF / GitHub / Google Drive | 本次所测请求失败或超时，不能泛化为所有路径永久不可用 |
+| 正确候选解释器 | `/root/miniconda3/envs/myconda/bin/python`：3.11.13，Torch 2.6.0+cu124，Torchvision 0.21.0+cu124 |
 
-模型组测速已改为同组 256 KiB / 30 秒，并移除隐藏的 6 秒 socket 上限；新的源选择尚待实例实测。数据包为 `genbuster-smoke10-verified.zip`，6,640,827 字节，SHA-256 `13021f8f614465449838aabcdb5248777342895f684df499a137aa9d8d04e35f`。`scripts/stage_genbuster_smoke.py` 逐条校验 SHA、标签与来源后生成远端清单。
+这些历史结果不能证明完整权重已能稳定下载，也不能推出“没有外网”或“必须用 VPN”。本次新实例已补充解释器、基础 CUDA 和新规则测速证据，完整权重和模型前向仍待完成。
+
+旧 `baseline-v4-20261209-01` 因遗留锁退出 1，平台重启被 submission 去重跳过，实例已释放。v2/v3 也均为环境/下载失败、0 推理；不要把历史失败任务的收据当成本次结果。
+
+## 下一步
+
+继续回读 `defaker10-v5-20261209-01` / `20261209T102034Z-37` 的日志，确认完整 Defaker 权重校验、单条预检、10 条预测和评测；观察流量预警是否出现实际拒绝，不凭预警推断原因。现有任务未确认结束前，不另开重复任务。
+
+SSH 仍未连通，Jupyter 页被浏览器安全策略拒绝，不能绕过；继续正常平台批处理。用户已授权租卡、扩盘、建仓及多租小卡，但显存不能直接相加。当前没有推理准确率或微调结果；源码准备和本地测试不等于部署成功。

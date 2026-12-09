@@ -1,6 +1,6 @@
 # 在 GPU 实例上先测速，再选择下载渠道
 
-本工具独立于部署流程。它不安装依赖、不启动模型、不修改 pip 全局配置、不读取账号凭据，也没有改动 cloud_job.sh 或两个 setup 脚本。
+本工具可以独立运行，也已由 `cloud_job.sh` 通过可选开关接入。测速脚本本身不安装依赖、不启动模型、不修改 pip 全局配置、不读取账号凭据。
 
 ## 最小调用
 
@@ -37,7 +37,7 @@ python3 scripts/probe_download_sources.py --self-test
 python3 scripts/probe_download_sources.py --groups pypi hf hf_model --include-hf-mirror --list-sources
 ```
 
-只有目标实例实际生成的 JSON 可以支持渠道选择。下文保留第一次实测及其局限；修改后的模型采样预算需要在目标实例重新测量，不能把旧测量改写成新测速结果。
+只有目标实例实际生成的 JSON 可以支持渠道选择。下文保留第一次实测及其局限；v5 后续已按新版 256 KiB / 30 秒规则完成模型样本测试，约 12.2 秒取得完整样本。新旧规则的证据分别记录，不能把旧测量改写成新结果；最新部署状态见 [STATUS.md](../STATUS.md)。
 
 ## 2026-12-09 实例实测与调整原因
 
@@ -51,7 +51,7 @@ python3 scripts/probe_download_sources.py --groups pypi hf hf_model --include-hf
 | Hugging Face 官方 | 吞吐探针报 `Errno 99: Cannot assign requested address`；独立 HTTPS 诊断达到 12 秒限时 | 该实例、该时刻未成功建立这一下载路线；这些记录不足以单独定位 DNS 或其他网络根因 |
 | GitHub、Google Drive 页面 | 独立诊断达到 12 秒限时 | 尚无成功连通证据；不能把 PyPI 或 HF-Mirror 的结果套用到这两条路线 |
 
-这次收到的相关下载响应均为 206，因此调整针对模型样本预算与超时诊断，不是绕过 Range 或 TLS 检查。新默认 256 KiB / 30 秒是下一次测量预算，并不保证模型全文件可在某个时间内下载完成。没有修改系统 DNS、代理或网络路由。
+这次收到的相关下载响应均为 206，因此调整针对模型样本预算与超时诊断，不是绕过 Range 或 TLS 检查。新默认 256 KiB / 30 秒及 v5 的样本成功都不能保证模型全文件可在某个时间内下载完成。没有修改系统 DNS、代理或网络路由。
 
 ## 已核实的来源与文件
 
@@ -143,13 +143,35 @@ python3 scripts/prepare_datasets.py --root /mnt/AI_Video_Lab_20261209/artifacts/
   --mode full --hf-endpoint https://hf-mirror.com
 ```
 
-`--hf-endpoint` 也可由 `AIV_HF_ENDPOINT` 给出，默认保持官方源。参数严格只接受 `https://huggingface.co` 或 `https://hf-mirror.com`，不接受额外路径、端口、认证或 query。ZIP、视频和 FilmBench CSV 的 resolve 下载地址使用选定端点；CSV 保持预先核实的完整 SHA256，`paths-info` 中逐视频的 SHA 元数据仍直接取官方。固定 revision 与校验值不变。清单中的 `download_endpoint` 记录本次配置；复用已经校验的本地文件时，不意味着文件在本次重新通过该渠道下载。
+`--hf-endpoint` 也可由 `AIV_HF_ENDPOINT` 给出，默认保持官方源。参数严格只接受 `https://huggingface.co` 或 `https://hf-mirror.com`，不接受额外路径、端口、认证或 query。ZIP、视频和 FilmBench CSV 的 resolve 下载地址使用选定端点；CSV 保持预先核实的完整 SHA256。逐视频 SHA 默认由官方 `paths-info` 获取；指定下面的 `--filmbench-catalog` 时改用已核验的官方离线目录，不从第三方传输源取得唯一校验依据。固定 revision 与校验值不变。清单中的 `download_endpoint` 记录本次配置；复用已经校验的本地文件时，不意味着文件在本次重新通过该渠道下载。
 
-### FilmBench 官方元数据离线目录：待接入方案
+### FilmBench 官方元数据离线目录：本地实现完成，尚未部署到 v5
 
-若目标实例无法连接官方 `paths-info`，可在能访问官方的准备机上预先取得所选 10 个视频的元数据，再随项目上传一个小 JSON。该目录需包含官方来源 URL、repo、固定 revision、获取时间，以及逐项 `path`、`size_bytes`、`sha256`；完整目录另计算 SHA256，随部署记录固定。目标实例首先验证目录 hash、repo / revision、路径安全性及全部所选样本覆盖，再从已选端点下载视频并核对完整大小与 SHA256。不能从同一个第三方传输源取得唯一的校验依据。
+`prepare_datasets.py` 已加入 `--filmbench-catalog`，随本地项目提供 `configs/filmbench-smoke10.catalog.json`。它来自固定 revision 的官方 `paths-info` 响应，获取时间为 **2026-12-09 10:22:54 UTC**；不以第三方镜像提供的内容作为唯一校验基准。
 
-已有 FilmBench CSV 可复用：12,978,024 字节，SHA256 为 `6a474f3082ef503709af1d7e9b7336936d46a58a2fac28b05efcb6be5f577ce5`。它提供样本选择信息，不包含所需的逐视频 SHA256；现有 `mode=plan` 清单也不能替代官方逐文件目录。此方案尚未加入 `prepare_datasets.py`，本次没有新增或暗示已存在的 catalog CLI。先用已完整校验的 GenBuster 10 条运行模型，无需等待 FilmBench 元数据或其余数据集。
+| 项目 | 固定信息 |
+| --- | --- |
+| 目录文件 | 2,380 字节，仅包含 JSON 元数据 |
+| 目录 SHA256 | `ed61b75b03167f7743c40379377b0aaac376e62d5cd4a2aab17b8b144c4163f4` |
+| 数据集版本 | `skylenage/FilmBench` / `1ac4811a5553935c8c4ac56a55ecb2e3c9ee99b8` |
+| 覆盖内容 | 固定 seed 2026 的 10 条预选视频，逐项记录 `path`、`size_bytes`、`sha256` |
+| 登记的视频总大小 | **150,029,032 字节**；这是待下载视频的大小，不是已经下载的内容 |
+
+加载器先验证目录的固定 hash、schema、repo/revision、官方来源和 CSV 指纹，再检查路径安全性、条目大小/hash、重复项和所选样本覆盖。目录只覆盖这 10 条，不能直接服务 `--full-filmbench` 或其他未覆盖的样本选择。通过后按已选 endpoint 下载视频，仍须逐个核对完整大小和 SHA256，清单保存目录来源信息。
+
+以下命令适用于包含这项新增实现的本地/后续部署源码：
+
+```bash
+python3 scripts/prepare_datasets.py \
+  --root /mnt/AI_Video_Lab_20261209/artifacts/data \
+  --datasets filmbench --mode smoke \
+  --hf-endpoint https://hf-mirror.com \
+  --filmbench-catalog configs/filmbench-smoke10.catalog.json
+```
+
+**截至 2026-12-09 10:32 UTC，这项实现尚未部署到正在运行的 v5，所选 10 条 FilmBench 视频没有下载。** 当前继续优先完成已校验 GenBuster 10 条的 Defaker 首轮，不等待 FilmBench。
+
+原有 FilmBench CSV 仍可复用：12,978,024 字节，SHA256 `6a474f3082ef503709af1d7e9b7336936d46a58a2fac28b05efcb6be5f577ce5`。CSV 用于样本选择；离线目录补充逐视频的官方 SHA256，两者作用不同。
 
 ## 矩池云官方提供的换源方式
 

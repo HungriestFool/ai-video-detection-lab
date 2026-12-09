@@ -56,6 +56,7 @@ SPECS = {
     },
 }
 DEFAULT_FILM_MODELS = ("Seedance 2.0", "Kling V3")
+FILMBENCH_SMOKE_CATALOG_SHA256 = "ed61b75b03167f7743c40379377b0aaac376e62d5cd4a2aab17b8b144c4163f4"
 CHUNK = 4 * 1024 * 1024
 OFFICIAL_HF_ENDPOINT = "https://huggingface.co"
 
@@ -458,7 +459,7 @@ def write_jsonl(path, rows):
     temporary.replace(path)
 
 
-def save_manifests(root, dataset, records, smoke, mode):
+def save_manifests(root, dataset, records, smoke, mode, metadata_provenance=None):
     folder = root / "manifests" / dataset
     assert_group_disjoint(records)
     write_jsonl(folder / "all.jsonl", records)
@@ -478,6 +479,8 @@ def save_manifests(root, dataset, records, smoke, mode):
         "smoke_sample_ids": [r["sample_id"] for r in smoke],
         "metric_note": "AI recall only; no real negatives" if dataset == "filmbench" else "10-sample smoke check, not a reliable population accuracy estimate",
     }
+    if metadata_provenance is not None:
+        summary["file_metadata_provenance"] = metadata_provenance
     (folder / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return summary
 
@@ -596,7 +599,53 @@ def hf_file_metadata(spec, member):
     return int(item["size"]), digest
 
 
-def prepare_filmbench(root, mode, seed, full=False, endpoint=OFFICIAL_HF_ENDPOINT):
+def load_filmbench_catalog(path, spec, required_members):
+    """Use the reviewed official response offline; never derive hashes from a mirror."""
+    path = Path(path).expanduser()
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > 4 * 1024 * 1024:
+        raise ValueError("FilmBench catalog must be a regular JSON file no larger than 4 MiB")
+    raw = path.read_bytes()
+    catalog_sha256 = hashlib.sha256(raw).hexdigest()
+    if catalog_sha256 != FILMBENCH_SMOKE_CATALOG_SHA256:
+        raise ValueError("FilmBench catalog SHA256 differs from the reviewed official metadata catalog")
+    catalog = json.loads(raw)
+    source_url = f"https://huggingface.co/api/datasets/{spec['repo']}/paths-info/{spec['revision']}"
+    if not isinstance(catalog, dict) or catalog.get("schema_version") != 1:
+        raise ValueError("Unsupported FilmBench catalog schema")
+    if catalog.get("repo") != spec["repo"] or catalog.get("revision") != spec["revision"]:
+        raise ValueError("FilmBench catalog repo/revision differs from the pinned release")
+    if catalog.get("source_url") != source_url or catalog.get("csv_sha256") != spec["metadata_sha256"]:
+        raise ValueError("FilmBench catalog does not identify the pinned official metadata source")
+    if not isinstance(catalog.get("fetched_at"), str) or not catalog["fetched_at"]:
+        raise ValueError("FilmBench catalog has no official retrieval time")
+    files = catalog.get("files")
+    if not isinstance(files, list) or not files:
+        raise ValueError("FilmBench catalog has no file entries")
+    entries = {}
+    for item in files:
+        if not isinstance(item, dict) or not isinstance(item.get("path"), str):
+            raise ValueError("FilmBench catalog contains an invalid file entry")
+        member = item["path"]
+        normalized = safe_member(member).as_posix()
+        if member != normalized or not member.startswith("video/") or not member.endswith(".mp4"):
+            raise ValueError(f"Invalid FilmBench catalog video path: {member!r}")
+        size, digest = item.get("size_bytes"), item.get("sha256")
+        if type(size) is not int or size <= 0 or not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise ValueError(f"Invalid FilmBench catalog size/SHA256: {member}")
+        if member in entries:
+            raise ValueError(f"Duplicate FilmBench catalog path: {member}")
+        entries[member] = (size, digest)
+    missing = set(required_members) - entries.keys()
+    if missing:
+        raise ValueError(f"FilmBench catalog is missing {len(missing)} selected files; it cannot serve this seed or --full-filmbench selection")
+    provenance = {"kind": "reviewed_official_catalog", "catalog_path": str(path.resolve()),
+                  "catalog_sha256": catalog_sha256, "source_url": source_url,
+                  "repo": spec["repo"], "revision": spec["revision"],
+                  "fetched_at": catalog["fetched_at"], "catalog_file_count": len(entries)}
+    return entries, provenance
+
+
+def prepare_filmbench(root, mode, seed, full=False, endpoint=OFFICIAL_HF_ENDPOINT, catalog=None):
     spec = SPECS["filmbench"]
     metadata_path = root / "metadata" / "filmbench_videos.csv"
     download_file(url_for(spec, spec["metadata"], endpoint), metadata_path,
@@ -608,13 +657,18 @@ def prepare_filmbench(root, mode, seed, full=False, endpoint=OFFICIAL_HF_ENDPOIN
         row["download_endpoint"] = endpoint
     smoke = select_film_smoke(records, seed)
     chosen = records if full else smoke
+    metadata, provenance = None, None
+    if catalog is not None:
+        metadata, provenance = load_filmbench_catalog(catalog, spec, [row["archive_member"] for row in chosen])
+        for row in chosen:
+            row["metadata_catalog_sha256"] = provenance["catalog_sha256"]
     if mode != "plan":
         for index, row in enumerate(chosen, 1):
-            size, digest = hf_file_metadata(spec, row["archive_member"])
+            size, digest = metadata[row["archive_member"]] if metadata is not None else hf_file_metadata(spec, row["archive_member"])
             download_file(url_for(spec, row["archive_member"], endpoint), row["path"], size=size, sha256=digest)
             row.update({"sha256": digest, "size_bytes": size, "available": True})
             log(f"filmbench: verified {index}/{len(chosen)} videos")
-    summary = save_manifests(root, "filmbench", records, smoke, mode)
+    summary = save_manifests(root, "filmbench", records, smoke, mode, metadata_provenance=provenance)
     return smoke, summary
 
 
@@ -629,14 +683,19 @@ def main():
                         default=os.environ.get("AIV_HF_ENDPOINT", OFFICIAL_HF_ENDPOINT),
                         help="Public resolve downloads only: official HF or hf-mirror.com. Metadata/SHA provenance stays official.")
     parser.add_argument("--full-filmbench", action="store_true", help="Explicitly download all 9,213 FilmBench videos (~144 GB)")
+    parser.add_argument("--filmbench-catalog", type=Path,
+                        help="Explicit reviewed official FilmBench file-metadata JSON; defaults to the live official paths-info API")
     args = parser.parse_args()
+    if args.filmbench_catalog is not None and "filmbench" not in args.datasets:
+        parser.error("--filmbench-catalog requires filmbench in --datasets")
     root = args.root.expanduser().resolve()
     root.mkdir(parents=True, exist_ok=True)
     all_smoke, summaries = [], []
     for dataset in args.datasets:
         log(f"Preparing {dataset}, mode={args.mode}, revision={SPECS[dataset]['revision']}")
         if dataset == "filmbench":
-            smoke, summary = prepare_filmbench(root, args.mode, args.seed, args.full_filmbench, args.hf_endpoint)
+            smoke, summary = prepare_filmbench(root, args.mode, args.seed, args.full_filmbench,
+                                              args.hf_endpoint, args.filmbench_catalog)
         else:
             smoke, summary = prepare_archive(dataset, root, args.mode, args.seed, args.hf_endpoint)
         all_smoke.extend(smoke)

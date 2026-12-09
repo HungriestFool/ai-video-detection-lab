@@ -1,17 +1,19 @@
 # 接手说明
 
-先读 `main` 最新 [STATUS.md](STATUS.md) 和 [网络实测报告](reports/network-diagnosis-20261209.md)，再核对平台资源。**当前诊断已完成、实例已释放，0 条模型预测；权重与云端数据尚未准备齐。**
+先读 `main` 最新 [STATUS.md](STATUS.md) 和 [网络实测报告](reports/network-diagnosis-20261209.md)，再核对平台资源。**截至 2026-12-09 10:32 UTC（北京时间 18:32），v5 环境安装、Qwen 类导入及 CUDA 检查已通过，正在下载 Defaker 权重；显示 8/9 文件完成，4.43 GB 主权重尚未确认完整校验，0 条模型预测。** 不要沿用先前“安装依赖中”或“没有任务 GPU”的旧状态。
 
 ## 当前优先工作
 
-1. 本地已有 GenBuster-mini 10 条：5 真、5 AI，均校验并生成清单。优先预上传这 10 条，为 **Defaker 首轮**准备输入，不等待 FilmBench 或 Native-Scale 全部就绪。
-2. 明确 Defaker 完整权重的传输路线并核验内容。HF 模型镜像只证实小请求可达，2 MB / 12 秒测试未通过；不能当成 4.43 GB 权重已经可稳定下载。
-3. 之后才启动所需 GPU 推理。先检查是否已有新实例/新任务，避免重复租用；使用经验证的解释器与镜像 Torch，先单条预检，再跑这 10 条。
+1. 继续观察 `defaker10-v5-20261209-01`，实际 run 为 `20261209T102034Z-37`。10:23:13 UTC 已进入权重下载；下一步核对完整权重、1 条模型预检和 10 条正式预测。8/9 是文件数，不能当作大权重字节完成率。
+2. `stage_genbuster_smoke.py` 已完成云端逐文件 SHA/标签校验，10 条清单已锁定；不要重复上传或重新下载这些输入。
+3. 本次镜像 Torch 的 BF16 CUDA 和 torchvision CPU 探针均通过；完整权重与模型前向未完成。模型镜像 256 KiB / 30 秒测试通过，用时约 12.2 秒，不能将小样本成功视为完整 4.43 GB 权重可用。现有任务未确认结束前，不启动重复任务。
 4. 首轮完成后补齐另外两个数据集样本与第二模型，达到共享 30 条、两模型共 60 条正式预测。完整混合数据下载和微调均放后续。
 
-本地清单：`/workspace/scratch/614633324d6f/local-smoke-data/manifests/genbuster-mini/smoke10.jsonl`。文件已发起上传，云端完整性校验尚待执行；上传后应核对每个文件 SHA-256 并重写路径，不能将本地绝对路径直接当作云端路径。清单 SHA-256 为 `e32b197be3eb9c4afb69be5a01bd52e87cec6ab4c1df9ab285ee7bd75acd5baa`。
+本地原始清单：`/workspace/scratch/614633324d6f/local-smoke-data/manifests/genbuster-mini/smoke10.jsonl`，SHA-256 `e32b197be3eb9c4afb69be5a01bd52e87cec6ab4c1df9ab285ee7bd75acd5baa`。数据 ZIP 为 **6,640,827 字节**，SHA-256 `13021f8f614465449838aabcdb5248777342895f684df499a137aa9d8d04e35f`；入口已在云端重新校验并生成 `artifacts/data/manifests/prestaged-genbuster10.jsonl`。
 
 本地下载在 360 秒预算结束、开始 ViF 时退出 124，未完成 ViF/FilmBench。保留已有文件和下载收据，继续时不要清空目录。
+
+FilmBench 的本地离线元数据实现已完成：`configs/filmbench-smoke10.catalog.json`（2,380 字节），登记 10 条预选视频、合计 150,029,032 字节。**这只是元数据，没有下载视频，也尚未部署到正在运行的 v5。** 后续源码可用 `--filmbench-catalog`，具体用法见 [docs/downloads.md](docs/downloads.md)；不要在旧 v5 中假定此参数已存在。
 
 ## 已得到的环境与网络证据
 
@@ -23,6 +25,10 @@
 - 本次官方 HF、GitHub 仓库页和 Google Drive 模型页失败或超时；不能概括为无外网、必需 VPN，或所有请求都不可达。
 
 完整模型与视频下载的校验仍是单独门槛。报告不含代理配置、内网 IP/DNS、账号或签名 URL。
+
+**v5 新增实测**：包源选择清华（2 MB 样本 1.483 MB/s），模型镜像完整取得 256 KiB（约 12.2 秒、21.5 KB/s）；新规则不是静态报告中的旧 2 MB / 12 秒测试。Python 3.11.13、Torch 2.6 / Torchvision 0.21、Transformers 5.2 的 Qwen 类与 CUDA 检查通过，`bf16_cuda_probe_passed=true`、`torchvision_cpu_probe_passed=true`。依赖已安装完成，10:23:13 UTC 转入权重下载；截至 10:32 UTC，4,426,558,864 字节主权重尚无完整校验或模型前向完成证据。
+
+日志出现 egress 额度预警，但目前尚未观察到硬性网络拒绝；归属及影响未确认，**不能归因为用户矩池云配额耗尽**。接手保留当前下载和收据，依据后续实际传输/错误记录判断，不仅凭提示作结论。
 
 ## 模型和评测约定
 
@@ -38,7 +44,7 @@
 
 ## 版本、提交与持久目录
 
-私有仓库：[HungriestFool/ai-video-detection-lab](https://github.com/HungriestFool/ai-video-detection-lab)。最新已知 checkpoint [`6c7b6b3`](https://github.com/HungriestFool/ai-video-detection-lab/commit/6c7b6b3)；接手读取最新 `main`。已上传的 v4 ZIP 对应源码提交 `31b12ec2ef642d26f5c4bdbdd6dac2bcad11e8aa`，SHA-256 `4fda7b1e6f38dc3a4ac2b2495607a7d78caa0f3f4969a518093338e630e0f8e5`，122,048 字节。
+私有仓库：[HungriestFool/ai-video-detection-lab](https://github.com/HungriestFool/ai-video-detection-lab)。v5 checkpoint 为 [`319cbbad1c930e9894248519701d1f601dfe6a25`](https://github.com/HungriestFool/ai-video-detection-lab/commit/319cbbad1c930e9894248519701d1f601dfe6a25)；接手读取最新 `main`。已上传 v5 ZIP：**42 文件、139,456 字节**，SHA-256 `113f8added93d918c143826dd04c80c49d21348a4cda73139c9fff103a652d4d`。
 
 持久根为 `/mnt/AI_Video_Lab_20261209`：
 
@@ -51,22 +57,25 @@
 | `artifacts/models/`、`artifacts/data/` | 可复用模型、视频和清单 |
 | `artifacts/.cloud_job.lock` | 模型批处理互斥锁 |
 
-运行源码和 venv 在 `/root/ai-video-runtime`；`/mnt` 不支持符号链接。已完成的 `baseline-v4-20261209-01` 因旧锁失败，重复启动由 submission 去重跳过，不能复用。`network-diagnosis-20261209-01` 是已完成的独立诊断，也不能当作推理完成。尚无 `baseline-v4-20261209-02` 启动证据。
+运行源码和 venv 在 `/root/ai-video-runtime`；`/mnt` 不支持符号链接。旧 v4 锁失败实例和独立诊断实例均已释放。当前任务是 **`defaker10-v5-20261209-01`**、run **`20261209T102034Z-37`**：A4000，1 区，16GB，平台显示 driver 560，PyTorch 2.6 / CUDA 12.4 镜像，环境就绪、权重下载中。
 
-v4 新提交会先把根结果写为 `running`，最终记录至逐 submission 收据。按 ID、hash、时间和 run 状态核对；旧 v3 根结果可能残留。处理旧锁前确认其任务已停止，重命名保留证据，不删除活跃锁。先前 v2/v3 均为环境/下载失败、0 推理，旧实例已释放。
+入口新提交先将根结果写为 `running`，最终记录至逐 submission 收据；按 ID、hash、时间和 run 核对。10:20:34 UTC 已归档旧锁 `20261209T091929Z-20` 至 `stale-lock-20261209T091929Z.json`；对应旧 A30 已确认停止。入口只允许该前缀，其他锁保留不删。
 
 ## 正常入口与复核命令
 
-现有完整入口参数仍保留以下配置，但本阶段先完成 Defaker 的 10 条，不必等待整套流程：
+本次已提交的入口参数如下，**不要原样再次提交**：
 
 ```bash
-AIV_DATA_MODE=smoke
+AIV_SUBMISSION_ID=defaker10-v5-20261209-01
+AIV_MODELS=defakerone2
+AIV_INPUT_MANIFEST=/mnt/AI_Video_Lab_20261209/artifacts/data/manifests/prestaged-genbuster10.jsonl
+AIV_PYTHON=/root/miniconda3/envs/myconda/bin/python
 AIV_PROBE_DOWNLOAD_SOURCES=1
 AIV_REUSE_IMAGE_TORCH=1
 AIV_DEFAKER_CONFIG=configs/models/defakerone2_16gb.yaml
 ```
 
-正式批处理由平台正常入口调用 `launch_bundle.sh BUNDLE.zip EXPECTED_SHA256 PERSISTENT_PROJECT_ROOT`，设置唯一新 `AIV_SUBMISSION_ID`。已有环境与本地权重就绪后，在实际项目目录单独运行 Defaker 的接口为：
+`AIV_INPUT_MANIFEST` 使用已上传清单并跳过数据集下载；`AIV_MODELS=defakerone2` 避免等待另一模型。平台入口调用 `launch_bundle.sh BUNDLE.zip EXPECTED_SHA256 PERSISTENT_PROJECT_ROOT`。仅在确认当前任务已结束且确需重试后，才用唯一新 submission。已有环境和权重就绪时，单独运行 Defaker 的接口为：
 
 ```bash
 DEFAKER_PYTHON_EXECUTABLE src/aidetect/models/defakerone2.py \
@@ -89,4 +98,4 @@ python3 scripts/evaluate.py \
 
 用户已授权租卡、付款、扩盘、建仓及多租小卡。先核对已有资源，避免重复执行；多卡显存不能直接相加，须有经验证的任务并行或模型切分支持。SSH 仍未连通，Jupyter 页被浏览器安全策略拒绝，禁止代理、转发或替代 URL 绕过；继续正常平台批处理。
 
-仓库不放凭据、代理/内网信息、账号数据、签名 URL、原始模型或视频。13 项本地测试通过不代表 GPU 成功。每有新证据更新 STATUS 并同步同一仓库，保留真实退出码、有效/预期预测数、失败数和实际配置；没有结果就明确记录尚未完成。
+仓库不放凭据、代理/内网信息、账号数据、签名 URL、原始模型或视频。本地测试通过不代表 GPU 成功。每有新证据更新 STATUS 并同步同一仓库，保留真实退出码、有效/预期预测数、失败数和实际配置；没有结果就明确记录尚未完成。
