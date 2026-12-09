@@ -1,0 +1,44 @@
+{
+  "observed_at_utc": "2026-12-09T16:38:39.175150+00:00",
+  "user_approval": "The user explicitly approved normal HTTPS reopening of MatPool in the built-in browser.",
+  "approval_scope": "Open https://www.matpool.com/user/node-list?category=all to inspect existing task status; no security-setting changes or warning bypass.",
+  "approval_should_not_be_requested_again": true,
+  "browser": "same Chrome CDP browser, id 1",
+  "operations": [
+    {
+      "operation": "createBrowserTab(cdp, approved_https_url)",
+      "result": "Kernel reset notice; code not executed"
+    },
+    {
+      "operation": "createBrowserTab(cdp, approved_https_url) after reset",
+      "result": "Protocol error (Target.attachToTarget): No target with given id found"
+    },
+    {
+      "operation": "getBrowser(cdp)",
+      "result": "Selected Chrome, browser id 1; documentation read"
+    },
+    {
+      "operation": "read browser-troubleshooting documentation",
+      "result": "Use the same selected browser and recover a fresh tab; no alternate control mechanism"
+    },
+    {
+      "operation": "listTabs(browser=1)",
+      "result": "Protocol error (Target.attachToTarget): No target with given id found"
+    },
+    {
+      "operation": "same browser tabs.new()",
+      "result": "Protocol error (Target.attachToTarget): No target with given id found; subsequent navigation and DOM read did not execute"
+    }
+  ],
+  "new_automatic_approval_rejection_observed": false,
+  "current_blocker": "browser_target_attachment_failure",
+  "site_served_denial_observed": false,
+  "usable_tab_available": false,
+  "manual_takeover_requested": false,
+  "manual_takeover_unavailable_reason": "No valid tab handle was created.",
+  "new_cloud_state_read": false,
+  "new_cloud_predictions_verified": 0,
+  "remote_commands_sent": false,
+  "remote_job_stop_sent": false,
+  "current_cloud_job_state": "unknown"
+}

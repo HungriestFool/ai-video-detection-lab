@@ -1,5 +1,7 @@
 # 接手说明
 
+**2026-12-10 最新浏览器连接检查：** 首次普通 HTTPS 重开曾被自动审批拦截；用户随后明确回复“允许”，已批准内置浏览器通过普通 HTTPS 重开矩池云实例列表，**同一操作不再等待或重复请求授权**。根代理实际重试未再返回审批拒绝，而是 `Protocol error (Target.attachToTarget): No target with given id found`；按浏览器故障排查说明选择同一 Chrome 1、查询标签页及新建标签页，也遇到相同连接错误。当前阻塞是浏览器工具连接故障，不能说成矩池云站点拒绝访问或用户未授权。没有可读取的页面/有效标签，无法发起有效接管；没有新增云端结果，也没有发送停止命令。最新原始证据见 `deployment_evidence/browser-approved-connection-failure-20261210.json`。首次检查记录 `deployment_evidence/browser-access-retry-20261210.json` 中的“待审批”仅适用于此次明确授权之前。
+
 先读 [STATUS.md](STATUS.md)。这是已取得第一模型实测结果、第二模型尚未完成的可续接实验项目；小样本结果不能视为总体准确率。用户已经授权矩池云租卡付款、扩盘、必要时多卡、GitHub 建仓和持续更新，无须重复请求这些授权。
 
 ## 当前接续入口
@@ -8,17 +10,15 @@
 
 ## 最后已知状态与当前限制
 
-**观察受阻前的最新实证：** r4 已实际执行；`deployment_evidence/resume-r4/bootstrap-status-1419.json` 在 14:19:42.600368 UTC 为 `state=running`、`stage=film_tail_library`、elapsed 120.1 秒。`film-tail-receipt-1421.json` 更新于 14:18:00 UTC，尾部 5 条已有 4 条验证，0 已记录错误，仍 transferring。随后浏览器观察链路失效并被明确安全策略拒绝，当前云端任务真实进度未知，不能断言已失败或已停止。新 GPU 预测尚无经回读核验的结果。
+**观察受阻前的最新实证：** r4 已实际执行；`deployment_evidence/resume-r4/bootstrap-status-1419.json` 在 14:19:42.600368 UTC 为 `state=running`、`stage=film_tail_library`、elapsed 120.1 秒。`film-tail-receipt-1421.json` 更新于 14:18:00 UTC，尾部 5 条已有 4 条验证，0 已记录错误，仍 transferring。随后浏览器观察链路失效并曾被安全策略拒绝；用户后来已明确授权普通 HTTPS 重开，重试遇到浏览器工具连接错误。当前云端任务真实进度仍未知，不能断言已失败或已停止。新 GPU 预测尚无经回读核验的结果。
 
 **数据当前覆盖为 299/300 个唯一视频已获完整验证收据：GenBuster100、ViF100、FilmBench99/100。** FilmBench 的 95 条历史 CPU 收据与尾部 4 条收据按固定目录合并去重，恰好 99 个唯一条目，仅缺 Kling362；证据为 `deployment_evidence/resume-r4/combined-film-receipts.json`。这不等于最终 300 条运行清单已核验，也不等于模型已完成推理。
 
 尾部四条：Kling512、Kling219 为 existing_verified；Kling475 为新增转存 9.244 秒；Seedance482 为新增转存 17.251 秒。缺少 Kling362 的完成记录，文件为 `video/KlingV3/KlingV3_t2v-362.mp4`，sample_id `filmbench:0d8c9743d43de449d01f`，39,784,132 字节，官方 SHA256 `d8e466c1de79580c7ecb1f5da146249fa6b73f3ab0dd39e49535ac07442d2a84`。约 14:23 已通过原生浏览器上传正确本地公开视频到对应网盘目录，但上传完成未确认；须以完整 SHA 收据判断，不能依赖预分配大小。
 
-**新的观察阻断：** 网盘读回/下载先出现 CDP 超时，刷新随后被显式安全策略拒绝，理由是当前请求 URL 协议不允许。根代理已停止页面控制，不得改用另一个浏览器、shell 代理或原始 CDP 绕过。证据 `deployment_evidence/browser-observation-block-20261209.json`；这与旧 Jupyter 阻断不同，不是云端 GPU 任务终止通知。随后请求人工接管也被同一策略拒绝，未返回接管链接，没有成功挂起的接管流程。恢复推进需要新的合规可用状态来源；先核验实时状态，避免重复启动任务。
+**12 月 9 日观察阻断历史：** 网盘读回/下载先超时，刷新被策略以请求 URL 协议不允许为由拒绝；随后人工接管请求也被拒绝，未返回接管链接。证据为 `deployment_evidence/browser-observation-block-20261209.json`，与旧 Jupyter 阻断不同，也不是 GPU 任务终止通知。用户后来明确批准了内置浏览器普通 HTTPS 重开；该操作的待授权问题已解决，最新重试失败是下述浏览器工具连接错误。当前仍没有成功挂起的接管流程。
 
 资源最后确认：`w0GMk4` UI 运行中；旧 `wnmgWA` 已释放且保留 24 小时临时快照，`Zrm7EN`、`wLge4J`、`PYbkNV` 均已释放。未向当前 GPU 发送停止命令；其现时状态未知。应在实际任务终止、所需结果已持久化后核验清理。
-
-**2026-12-10 浏览器连接检查补充：** 用户追问使用内置浏览器后，读取到会话因闲置重置，Chrome 返回 0 个标签页及 `Target.attachToTarget: No target with given id found`。随后请求通过普通 HTTPS 新开矩池云实例列表，被自动审批以可能绕过此前安全拒绝为由拦截；页面未打开，没有新云端状态。不得换接口绕过；普通 HTTPS 重开需要进一步明确审批，详见 `deployment_evidence/browser-access-retry-20261210.json`。
 
 ## 历史 r1–r3 恢复记录与当前 r4 包
 
@@ -236,7 +236,7 @@ FilmBench 本轮已由 GPU 从 HF-Mirror 下载固定 10 条并按官方目录 h
 
 ## 后续操作顺序
 
-1. 观察受策略阻断后，不尝试其他浏览器、shell 代理或原始 CDP 绕过。接手通过合规可用入口先读 `w0GMk4` 与 `resume-bootstrap-r4/status.json`、尾部转存收据、日志及 r4 输出；最后证据是 running/film_tail_library，不是失败。
+1. 用户已明确允许内置浏览器普通 HTTPS 重开矩池云实例列表，不再为同一操作询问授权。最新重试被 `Target.attachToTarget` 工具连接错误阻断，没有页面可读；待同一浏览器连接恢复后，先读 `w0GMk4`、`resume-bootstrap-r4/status.json`、尾部收据与 r4 输出，避免重复启动。最后云端证据仍是 running/film_tail_library，不是失败；连接故障不能当作站点拒绝。
 2. 核验最后 Kling362 的真实 NAS 完整 SHA 和五条尾部收据，确认最终 300 条锁定清单。原生浏览器上传曾尝试但未确认完成，不能直接再次覆盖或宣称成功；私有传输地址仍禁止进入 Git 或用户可见输出。
 3. 核对 `resume-bootstrap-r4/` 中的环境探测、模型恢复与依赖日志，随后验证 Native 的真实 GPU 前向。r3 的冲突尚未被 r4 后续证据证明解决；不重复下载已验证模型，也不使用取消的 PTH 文件。
 4. 核对最终 300 条清单后读取 `expanded-20261209-ms-03-r4/` 的基线、复检及退出码。r1–r3 是失败历史，保留原状；不能用其目录存在或旧 30 条输出证明新批次完成。
