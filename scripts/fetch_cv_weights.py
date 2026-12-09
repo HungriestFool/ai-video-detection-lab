@@ -8,6 +8,9 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import sys
+import threading
+import time
 import urllib.request
 import zipfile
 
@@ -25,6 +28,56 @@ BASE_MODEL = "Qwen/Qwen2.5-VL-3B-Instruct"
 BASE_REVISION = "66285546d2b821cf421d4f5eb2576359d3770cd3"
 OFFICIAL_HF_ENDPOINT = "https://huggingface.co"
 ALLOWED_HF_ENDPOINTS = (OFFICIAL_HF_ENDPOINT, "https://hf-mirror.com")
+
+
+class _DownloadProgress:
+    """Report received bytes every 10 seconds, including a stalled connection."""
+
+    def __init__(self, variant: str, offset: int, total: int):
+        self.variant, self.file_bytes, self.total = variant, offset, total
+        self.downloaded_bytes = 0
+        self.phase = "connecting"
+        self.started = time.monotonic()
+        self.lock = threading.Lock()
+        self.stop = threading.Event()
+        self.worker = threading.Thread(target=self._periodic, daemon=True)
+
+    def _report(self):
+        with self.lock:
+            elapsed = time.monotonic() - self.started
+            record = {
+                "event": "native_scale_download_progress", "variant": self.variant,
+                "phase": self.phase, "downloaded_bytes": self.downloaded_bytes,
+                "file_bytes": self.file_bytes, "expected_file_bytes": self.total,
+                "elapsed_s": round(elapsed, 2),
+                "average_download_bytes_per_s": round(self.downloaded_bytes / max(elapsed, 0.001), 1),
+            }
+        print(json.dumps(record), file=sys.stderr, flush=True)
+
+    def _periodic(self):
+        while not self.stop.wait(10):
+            self._report()
+
+    def receiving_at(self, offset: int):
+        with self.lock:
+            self.file_bytes = offset
+            self.phase = "receiving"
+
+    def record(self, count: int):
+        with self.lock:
+            self.downloaded_bytes += count
+            self.file_bytes += count
+
+    def __enter__(self):
+        self._report()
+        self.worker.start()
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        self.stop.set()
+        self.worker.join()
+        self.phase = "download_error" if exc_type else "body_received_pending_validation"
+        self._report()
 
 
 def file_hash(path: Path) -> str:
@@ -72,20 +125,26 @@ def download_checkpoint(variant: str, directory: Path) -> dict:
             headers = {"User-Agent": "ai-video-detection-lab"}
             if offset:
                 headers["Range"] = f"bytes={offset}-"
-            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=90) as response:
-                if offset and response.status == 206:
-                    expected_range = f"bytes {offset}-"
-                    if not response.headers.get("Content-Range", "").startswith(expected_range):
-                        raise RuntimeError("Server returned an unexpected resume range")
-                    mode = "ab"
-                else:
-                    # The server ignored Range; start again, never append a full response.
-                    mode = "wb"
-                if "text/html" in response.headers.get("Content-Type", ""):
-                    raise RuntimeError("Drive returned an HTML page instead of weights; do not treat it as a checkpoint")
-                with part.open(mode) as stream:
-                    for chunk in iter(lambda: response.read(8 * 1024 * 1024), b""):
-                        stream.write(chunk)
+            with _DownloadProgress(variant, offset, spec["size"]) as progress:
+                with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=90) as response:
+                    if offset and response.status == 206:
+                        expected_range = f"bytes {offset}-"
+                        if not response.headers.get("Content-Range", "").startswith(expected_range):
+                            raise RuntimeError("Server returned an unexpected resume range")
+                        mode = "ab"
+                    else:
+                        # The server ignored Range; start again, never append a full response.
+                        mode = "wb"
+                    if "text/html" in response.headers.get("Content-Type", ""):
+                        raise RuntimeError("Drive returned an HTML page instead of weights; do not treat it as a checkpoint")
+                    with part.open(mode) as stream:
+                        progress.receiving_at(stream.tell())
+                        # read1 returns currently available body bytes so slow
+                        # links do not hide progress behind an 8 MiB read.
+                        read_chunk = getattr(response, "read1", response.read)
+                        for chunk in iter(lambda: read_chunk(1024 * 1024), b""):
+                            stream.write(chunk)
+                            progress.record(len(chunk))
         digest = verify_checkpoint(part, spec)
         part.rename(target)
     receipt = {

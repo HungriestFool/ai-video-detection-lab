@@ -268,8 +268,10 @@ def main(argv: list[str] | None = None) -> int:
                    downloader_version=importlib.metadata.version("huggingface_hub"))
     atomic_json(manifest_path, catalog)
     try:
-        # Modern local_dir downloads are regular files. Its .cache metadata and
-        # incomplete downloads are retained for automatic continuation on rerun.
+        # Modern local_dir downloads are regular files. Completed files and
+        # metadata may be reused, but partial-file recovery depends on the Hub
+        # version. Hub 1.33.0 uses unique temporary files and removes them on
+        # normal failure; a new process must not be assumed to resume them.
         # No obsolete resume_download/local_dir_use_symlinks arguments are used.
         snapshot_download(repo_id=REPO_ID, revision=REVISION, repo_type="model",
                           allow_patterns=[entry["path"] for entry in catalog["files"]],

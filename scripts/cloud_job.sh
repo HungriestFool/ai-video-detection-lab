@@ -223,7 +223,7 @@ retry_download() {
   for attempt in 1 2 3; do
     if "$@"; then return 0; else code=$?; fi
     if [[ "${attempt}" -lt 3 ]]; then
-      printf 'Download attempt %s failed (exit=%s); retrying preserved partial files.\n' "${attempt}" "${code}" >&2
+      printf 'Download attempt %s failed (exit=%s); retrying. Completed files may be reused; partial-file recovery depends on the downloader version.\n' "${attempt}" "${code}" >&2
       sleep "$((attempt * 5))"
     fi
   done

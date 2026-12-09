@@ -48,16 +48,113 @@ else
   "${native_venv}/bin/python" -m pip check
 fi
 
-if [[ ! -d "${native_vendor}/.git" ]]; then
-  mkdir -p "$(dirname "${native_vendor}")"
-  git clone --filter=blob:none --no-checkout \
-    https://github.com/mgiant/Qwen2.5ViT-AIGVDetection.git "${native_vendor}"
-elif [[ -n "$(git -C "${native_vendor}" status --porcelain --untracked-files=no)" ]]; then
-  printf '%s\n' 'Refusing to overwrite modified upstream files.' >&2
-  exit 1
+if [[ -n "${NATIVE_SCALE_SOURCE_ARCHIVE:-}" ]]; then
+  # Private deployment copy of the fixed official checkout; never added to Git.
+  # This branch is entirely offline and never falls back to clone or fetch.
+  "${native_python}" - "${NATIVE_SCALE_SOURCE_ARCHIVE}" "${native_vendor}" "${native_commit}" <<'PY_NATIVE_SOURCE'
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tarfile
+
+ARCHIVE_SHA256 = "dc1ccd86652e50028777f7738c5f64b8ae230cb04107a9d8de369cf41bf994c5"
+source, destination, expected_commit = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
+if os.path.lexists(destination):
+    raise SystemExit(f"Offline source extraction requires a fresh target; refusing existing path: {destination}")
+
+with source.open("rb") as archive_file:
+    digest = hashlib.file_digest(archive_file, "sha256").hexdigest()
+    if digest != ARCHIVE_SHA256:
+        raise SystemExit("Offline source archive SHA-256 does not match the pinned private deployment copy")
+    archive_file.seek(0)
+    with tarfile.open(fileobj=archive_file, mode="r:gz") as archive:
+        members = archive.getmembers()
+        seen = set()
+        for member in members:
+            name = member.name.rstrip("/")
+            parts = name.split("/")
+            if (
+                not name or "\\" in name or "\x00" in name
+                or parts[0] != "native_scale"
+                or any(part in ("", ".", "..") for part in parts)
+                or name in seen
+            ):
+                raise SystemExit("Unsafe or duplicate path in offline source archive")
+            if not (member.isdir() or member.isfile()):
+                raise SystemExit("Links, devices and special files are forbidden in the offline source archive")
+            if len(parts) == 1 and not member.isdir():
+                raise SystemExit("Offline source archive root must be a directory")
+            seen.add(name)
+
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        # Exclusive creation prevents replacement of any existing checkout.
+        destination.mkdir(mode=0o700, exist_ok=False)
+        try:
+            for member in members:
+                relative_parts = member.name.rstrip("/").split("/")[1:]
+                if not relative_parts:
+                    continue
+                target = destination.joinpath(*relative_parts)
+                if member.isdir():
+                    target.mkdir(parents=True, exist_ok=True)
+                else:
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    with archive.extractfile(member) as incoming, target.open("xb") as outgoing:
+                        shutil.copyfileobj(incoming, outgoing)
+                    target.chmod(member.mode & 0o777)
+
+            git_env = os.environ.copy()
+            for key in list(git_env):
+                if key.startswith("GIT_"):
+                    del git_env[key]
+            git_env.update(
+                GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull,
+                GIT_ALLOW_PROTOCOL="", GIT_NO_REPLACE_OBJECTS="1",
+                GIT_TERMINAL_PROMPT="0",
+            )
+
+            def git(*args):
+                return subprocess.run(
+                    ["git", "-c", "protocol.allow=never", "-c", "core.fsmonitor=false",
+                     "-c", f"core.hooksPath={os.devnull}", "-C", str(destination), *args],
+                    env=git_env, check=True, text=True, capture_output=True,
+                ).stdout.strip()
+
+            actual_commit = git("rev-parse", "--verify", "HEAD")
+            if actual_commit != expected_commit:
+                raise RuntimeError("Offline source checkout has an unexpected HEAD")
+            if git("status", "--porcelain", "--untracked-files=no"):
+                raise RuntimeError("Offline source checkout has modified tracked files")
+            git("fsck", "--full", "--no-reflogs")
+        except BaseException:
+            # This directory was exclusively created above; pre-existing paths
+            # are rejected and are never removed or overwritten.
+            shutil.rmtree(destination)
+            raise
+
+print(json.dumps({
+    "event": "native_scale_offline_source_verified", "commit": actual_commit,
+    "archive_sha256": digest, "tracked_clean": True, "git_fsck_passed": True,
+    "network_clone_or_fetch_used": False,
+    "fingerprint_origin": "locally_packaged_fixed_official_checkout_not_author_signature",
+}))
+PY_NATIVE_SOURCE
+else
+  if [[ ! -d "${native_vendor}/.git" ]]; then
+    mkdir -p "$(dirname "${native_vendor}")"
+    git clone --filter=blob:none --no-checkout \
+      https://github.com/mgiant/Qwen2.5ViT-AIGVDetection.git "${native_vendor}"
+  elif [[ -n "$(git -C "${native_vendor}" status --porcelain --untracked-files=no)" ]]; then
+    printf '%s\n' 'Refusing to overwrite modified upstream files.' >&2
+    exit 1
+  fi
+  git -C "${native_vendor}" fetch --depth 1 origin "${native_commit}"
+  git -C "${native_vendor}" checkout --detach "${native_commit}"
 fi
-git -C "${native_vendor}" fetch --depth 1 origin "${native_commit}"
-git -C "${native_vendor}" checkout --detach "${native_commit}"
 
 "${native_venv}/bin/python" - <<'PY'
 import torch, torchvision, transformers, peft, decord

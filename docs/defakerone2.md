@@ -63,6 +63,22 @@ PY
 
 本地目录传 `/mnt/models/defakerone2/preview`；传上一级目录也会自动寻找所选 variant。不给 `--model-path` 时，Transformers 会在线读取上述 pinned revision，仅选择指定 subfolder。
 
+### 下一次部署的下载日志设置
+
+2026-12-09 的 v5 下载实际安装了 `huggingface_hub==1.33.0`、`hf-xet==1.8.2`。该 Hub 版本在非 TTY 批处理环境可能隐藏字节进度，但继续显示 `Fetching 9 files`；文件完成数不代表字节完成比例。下面仅作为**下一次新下载进程启动前**的可选配置；本次文档修改没有把它加入运行脚本，也没有改变正在运行的任务：
+
+```bash
+# 将 <RUN_ID> 替换为下一次任务已存在的持久运行目录。
+export HF_XET_LOG_DEST="/mnt/ai-video/runs/<RUN_ID>/xet.log"
+export RUST_LOG=info
+export TQDM_POSITION=-1
+export TQDM_MININTERVAL=10
+```
+
+`HF_XET_LOG_DEST` 是 hf-xet 1.8.2 的日志入口；默认日志位于 `$HF_HOME/xet/logs/`。分享日志前需隐藏下载令牌、Authorization 和签名 URL 的查询参数。该 Hub 版本使用独立临时文件，普通异常退出会清理它们，**不能承诺新进程会从原 `.incomplete` 继续下载**；进程内部的 HTTP 重试续传是另一种行为。已有文件增长时，不应仅为了添加日志而中断它。
+
+此次观测、源码依据和未确认的原因见 [权重传输调查记录](../reports/weight-transfer-investigation-20261209.md)。
+
 ## 输入与运行
 
 JSONL manifest 每行一个视频：

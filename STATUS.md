@@ -1,66 +1,47 @@
 # 当前进度
 
-证据截至：2026-12-09 **10:32 UTC / 北京时间 18:32**。接手以 `main` 最新文档、平台实时状态及对应 submission 的证据为准。
+运行进度实测截至：**2026-12-09 11:01 UTC / 北京时间 19:01**。接手时先核对平台实时状态和最新提交收据。
 
-## 当前结论
+## 当前事实
 
-**v5 的 Defaker 环境安装已完成，Torch 2.6、Torchvision 0.21、Transformers 5.2 的 Qwen 类及 CUDA 检查通过。10:23:13 UTC 开始下载 Defaker 权重，文件计数显示 8/9 完成，但 4.43 GB 主权重尚未确认完整校验；模型预测仍为 0。** 现有任务处于权重下载阶段，不要重复租卡或重复提交。
+**新的 ModelScope 独立任务已提交，平台确认创建 A4000 实例 `wLgevX`，最新 UI 为启动中。原 A4000 `ZNNk5a` 暂时保留；模型预测仍为 0 条。** 旧任务环境和 CUDA 检查通过，但 HF 主权重未下载完整。此前临时文件从约 **767 MB 增至 831 MB**，此后观测尚无进一步增长；8/9 是文件数量，不能表述为权重字节完成 89%。
 
-**GenBuster-mini 10 条（5 真 + 5 假）已经在云端逐文件验证，并锁定为本次输入。** 下一门槛是完整 Defaker 权重下载和校验、单条模型预检，再取得 10 条正式预测。8/9 是文件数量，不能当作大权重的字节完成率；环境和 CUDA 通过不等于模型前向已完成。
-
-## 本次提交与配置
-
-| 项目 | 当前配置或已确认事实 |
+| 项目 | 已确认状态 |
 | --- | --- |
-| Submission | `defaker10-v5-20261209-01`，已提交，勿复用 |
-| 实际 run | `20261209T102034Z-37` |
-| 硬件/镜像 | A4000，1 区，16GB，平台显示 driver 560；PyTorch 2.6 / CUDA 12.4 镜像；已回读运行日志 |
-| 模型选择 | `AIV_MODELS=defakerone2`，仅运行 Defaker |
-| 输入 | `AIV_INPUT_MANIFEST=/mnt/AI_Video_Lab_20261209/artifacts/data/manifests/prestaged-genbuster10.jsonl` |
-| 解释器 | `/root/miniconda3/envs/myconda/bin/python`，本次已确认 Python 3.11.13 |
-| 环境/测速 | `AIV_REUSE_IMAGE_TORCH=1`、`AIV_PROBE_DOWNLOAD_SOURCES=1` |
-| Defaker 配置 | `configs/models/defakerone2_16gb.yaml`，8,388,608 总视频像素、2 FPS、最多 32 帧、BF16 |
-| 当前目标 | 先 1 条预检，再 **10 条正式预测**；不等待 FilmBench 或 Native-Scale |
+| 新任务 | `20261209-ms-01`；独立目录 `modelscope-baseline-20261209-ms-01` |
+| 新实例 | `wLgevX`，1 区 A4000 16GB，选择 driver 580、PyTorch 2.6 / CUDA 12.4；环境尚待新日志核验 |
+| 保留的旧任务 | `defaker10-v5-20261209-01`；run `20261209T102034Z-37`，`ZNNk5a` |
+| 当前模型 | DefakerOne2 preview，16GB 配置；主权重 4,426,558,864 字节尚未完整校验 |
+| 当前输入 | GenBuster 10 条（5 真、5 AI），已在云端逐文件校验 |
+| 正式推理 | **0 条**，尚无准确率或微调结果 |
 
-10:20:34 UTC（北京时间 18:20:34）已归档旧锁 `20261209T091929Z-20`；对应旧 A30 已确认停止。入口只允许这个前缀，其他锁保留不删。归档证据保存在 `stale-lock-20261209T091929Z.json`。
+## 数据已经准备到哪一步
 
-v5 模型组采用 **256 KiB / 30 秒**，已完整读到 HF 镜像样本，用时约 **12.2 秒、21.5 KB/s**，选中该模型入口。包源选中清华，2 MB 样本约 **1.483 MB/s**。这与旧诊断的 2 MB / 12 秒规则不同，不能把选源成功解释为完整权重已下载。
+三套数据的既定 **30 条视频已全部在本地下载，并完成逐文件校验**，不再是只有计划清单或 FilmBench 元数据。
 
-10:21:34 UTC（北京时间 18:21:34）进入 `setup_defakerone2`，依赖安装随后完成；镜像 Torch 复用、Qwen 类导入与 CUDA 检查通过，日志记录 `bf16_cuda_probe_passed=true`、`torchvision_cpu_probe_passed=true`。Transformers 5.2.0 的 10.4 MB 包曾显示约 8.9 MB/s，这是该包读数，不能外推模型速度。**10:23:13 UTC（北京时间 18:23:13）开始 Defaker 权重下载**，主权重 4,426,558,864 字节尚未完成可确认的完整校验。
+| 数据集 | 本地完成 | 云端状态 |
+| --- | --- | --- |
+| GenBuster-mini | 10 条：5 真、5 AI | 10 条已校验，当前任务正在使用 |
+| ViF-CoT-4K | 10 条：5 真、5 AI，5 个成对来源组 | 1.23 MB ZIP 的 UI 上传已完成；云端 SHA 尚未读取，校验待确认 |
+| FilmBench | 10 条 AI 剧情，5 个 prompt × 2 个生成器 | 9 分片浏览器上传已取消；云端未就绪，改由 GPU 从 HF-Mirror 直接下载 |
 
-日志出现 egress（传出流量）额度预警，**截至本次证据尚未观察到硬性网络拒绝**。预警归属及其对下载的影响未确认，不能归因为用户矩池云配额耗尽。
+`stage_smoke30.py` 已在本地用实际 30 条视频及 FilmBench 分片重组验证通过；这不等于云端已执行完成。FilmBench 浏览器中转十余分钟仅传输前两片约 4 MB，已取消全部 9 片上传，后续改用 GPU 直接下载。完整本地视频、合并清单和 hash 收据仍保留在 `/workspace/shared/ai_video_transfer`。FilmBench 只有 AI 样本，后续仅报告检出率和漏检。
 
-本次证据：项目上一级 `deployment_evidence/defaker_v5_first-baseline.log`。原始环境标识不随文档提交。
+## 已核实的 ModelScope 替代来源
 
-## 已上传版本和数据
+官方 `DanceText/DefakerOne2` 的固定主权重与现有 HF 锁定值一致：**4,426,558,864 字节**，SHA256 为 `1e89b8add074c082746481b080cfd079ff801b826e2397bf96ed6ed0b3ac3b7c`。固定文件 commit 为 `04557b12c4676fbeebded6fbbe1fd5173050ba50`；正常公开 HTTP Range 请求已取得 206 和完整 64 KiB 前缀。
 
-- 私有仓库：[HungriestFool/ai-video-detection-lab](https://github.com/HungriestFool/ai-video-detection-lab)。v5 `main` 提交：[`319cbbad1c930e9894248519701d1f601dfe6a25`](https://github.com/HungriestFool/ai-video-detection-lab/commit/319cbbad1c930e9894248519701d1f601dfe6a25)。本次状态更新将形成后续提交。
-- v5 代码 ZIP：**42 文件、139,456 字节**，SHA-256 `113f8added93d918c143826dd04c80c49d21348a4cda73139c9fff103a652d4d`，UI 上传完成。
-- 数据 ZIP `genbuster-smoke10-verified.zip`：**6,640,827 字节**，SHA-256 `13021f8f614465449838aabcdb5248777342895f684df499a137aa9d8d04e35f`；`scripts/stage_genbuster_smoke.py` 已在云端完成 10 条校验并生成输入清单。
-- 本地原始清单：`/workspace/scratch/614633324d6f/local-smoke-data/manifests/genbuster-mini/smoke10.jsonl`，SHA-256 `e32b197be3eb9c4afb69be5a01bd52e87cec6ab4c1df9ab285ee7bd75acd5baa`；本地 10 个文件已验证。
+现有八个 preview 文件均已核对对应：两个大文件的官方 SHA256/大小相同，六个小文件的实际内容匹配。README 不同，继续复用原 HF README；不下载额外的分割头或视觉头。核验记录位于项目上一级 `deployment_evidence/modelscope-defaker2/`。
 
-此前本地下载在 360 秒预算到期、开始 ViF 时退出 124，ViF/FilmBench 未完成。总目标仍是共享 30 条视频、两模型共 60 条正式预测；当前先拿到 Defaker 的 10 条结果，两个混合数据集全量下载和微调继续后置。
+**新的 ModelScope 独立批处理已提交。** 新源码包 21 个文件、70,270 字节，SHA256 `babc9dccf8242adb0c2e329e64c6b91bf8f56f773a41b4e7cca970becf36d470`；入口脚本 SHA256 `115ffc306b664f5e31b510e19c002eff86ee3efaa3305a70583c15ff64c0c8ab`。两文件 UI 上传完成后才提交租用，容器会再次校验。顶层日志是 `modelscope-first-launch.log`，详细状态和逐 10 秒字节进度在独立任务目录。尚未确认这轮完成环境、权重下载或模型前向。
 
-FilmBench 官方元数据离线目录及加载实现已在**本地源码完成，尚未部署到当前 v5**：`configs/filmbench-smoke10.catalog.json`，目录文件 2,380 字节，覆盖 10 条预选视频，其登记大小合计 **150,029,032 字节**。这只是元数据，**没有下载这 10 个视频**。用法与校验说明见 [下载说明](docs/downloads.md)。
+Native-Scale 的私有离线源码包及 hash 已准备好，但对应 setup 尚未部署，第二模型没有推理结果。
 
-## 先前实测证据与当前限制
+## 接下来
 
-独立诊断 `network-diagnosis-20261209-01` 于 2026-12-09 10:06:08–10:07:02 UTC（北京时间 18:06:08–18:07:02）完成，实例已释放，运行 3 分钟、现金计费 ¥0.00；它不是当前新实例。详见 [静态网络诊断报告](reports/network-diagnosis-20261209.md)。
+1. 回读新 ModelScope 任务日志，核验环境和本地 SSD 下载速度，确认完整九文件 catalog 校验通过；新路线成功前保留旧任务。
+2. 先做单条模型预检，再取得 GenBuster 10 条正式预测；保存实际输出、错误和评测结果。
+3. 核验已上传的 ViF 包；在 GPU 上用官方离线 catalog 从 HF-Mirror 下载 FilmBench，逐文件校验。若 30 条云端清单全部就绪，再运行同一模型的 30 条测试。
+4. 在独立 `models-ms` 目录保存已验证模型副本，不覆盖旧 HF 下载或其部分文件。之后再部署 Native-Scale，完成两模型共享 30 条的比较。
 
-| 诊断项目 | 历史实测结果 |
-| --- | --- |
-| PyPI 包样本 | 三入口均取得完整 2 MB；USTC 入口最终跳转 TUNA，本轮约 1.13 MB/s |
-| HF 数据镜像 | 2 MB / 6.316 秒，约 0.317 MB/s |
-| HF 模型镜像 | 64 KiB 成功；旧 2 MB / 12 秒规则下仅收 674,669 字节 |
-| 官方 HF / GitHub / Google Drive | 本次所测请求失败或超时，不能泛化为所有路径永久不可用 |
-| 正确候选解释器 | `/root/miniconda3/envs/myconda/bin/python`：3.11.13，Torch 2.6.0+cu124，Torchvision 0.21.0+cu124 |
-
-这些历史结果不能证明完整权重已能稳定下载，也不能推出“没有外网”或“必须用 VPN”。本次新实例已补充解释器、基础 CUDA 和新规则测速证据，完整权重和模型前向仍待完成。
-
-旧 `baseline-v4-20261209-01` 因遗留锁退出 1，平台重启被 submission 去重跳过，实例已释放。v2/v3 也均为环境/下载失败、0 推理；不要把历史失败任务的收据当成本次结果。
-
-## 下一步
-
-继续回读 `defaker10-v5-20261209-01` / `20261209T102034Z-37` 的日志，确认完整 Defaker 权重校验、单条预检、10 条预测和评测；观察流量预警是否出现实际拒绝，不凭预警推断原因。现有任务未确认结束前，不另开重复任务。
-
-SSH 仍未连通，Jupyter 页被浏览器安全策略拒绝，不能绕过；继续正常平台批处理。用户已授权租卡、扩盘、建仓及多租小卡，但显存不能直接相加。当前没有推理准确率或微调结果；源码准备和本地测试不等于部署成功。
+总目标仍为两模型共 60 条正式预测；十条只是部署检查，不能据此可靠排名。继续使用矩池云正常批处理入口；SSH 未连通、Jupyter 被安全策略拒绝的限制不变。
