@@ -1,5 +1,13 @@
 # 接手说明
 
+## 当前接手检查点
+
+正式 r4 已完成，原始清单、600 条有效基线预测、120 个完整复检视频和 2,294 个有效窗口均已独立核验。固定清单无重复视频内容，最后一条 Kling362 实物 SHA256 已核对。两模型的 GPU 基线和复检均已产生有效结果。完整结果见 [r4 正式报告](reports/expanded300-r4-verified.md)，原始 NAS 证据路径及 SHA256 见 [读回索引](deployment_evidence/resume-r4-readback-index.json)。
+
+接手续查结果时，使用报告中的 Python 3.11 命令重建逐条和逐窗口核验，保留原 r4 输出及启动标记。A4000 实例 `w0GMk4` 的清理状态以 [STATUS.md](STATUS.md) 最新平台记录为准。若未来需要受控复跑，使用同一固定目录、已持久化权重、隔离本地环境和新的 run ID。
+
+### 历史交接与恢复记录
+
 **2026-12-10 最新浏览器连接检查：** 首次普通 HTTPS 重开曾被自动审批拦截；用户随后明确回复“允许”，已批准内置浏览器通过普通 HTTPS 重开矩池云实例列表，**同一操作不再等待或重复请求授权**。根代理实际重试未再返回审批拒绝，而是 `Protocol error (Target.attachToTarget): No target with given id found`；按浏览器故障排查说明选择同一 Chrome 1、查询标签页及新建标签页，也遇到相同连接错误。当前阻塞是浏览器工具连接故障，不能说成矩池云站点拒绝访问或用户未授权。没有可读取的页面/有效标签，无法发起有效接管；没有新增云端结果，也没有发送停止命令。最新原始证据见 `deployment_evidence/browser-approved-connection-failure-20261210.json`。首次检查记录 `deployment_evidence/browser-access-retry-20261210.json` 中的“待审批”仅适用于此次明确授权之前。
 
 先读 [STATUS.md](STATUS.md)。这是已取得第一模型实测结果、第二模型尚未完成的可续接实验项目；小样本结果不能视为总体准确率。用户已经授权矩池云租卡付款、扩盘、必要时多卡、GitHub 建仓和持续更新，无须重复请求这些授权。
