@@ -1,0 +1,121 @@
+{
+  "run": "expanded-20261209-ms-03-r4",
+  "status": "complete",
+  "catalog_sha256": "e2b1dd25e4e427cc57e0e70840db96ffdd0d9ee62fa7ec90dd541758459540af",
+  "manifest_sha256": "6848a691a85445ccfdb2802e9eb1d77bbc30cba3733f783ab7762f5d67a6741b",
+  "manifest_rows": 300,
+  "tail_video_readback": {
+    "bytes": 39784132,
+    "sha256": "d8e466c1de79580c7ecb1f5da146249fa6b73f3ab0dd39e49535ac07442d2a84"
+  },
+  "nas_readback": {
+    "expanded-20261209-ms-03-r4/continuation-source.json": {
+      "bytes": 1714,
+      "sha256": "79fcff10545245f74d8c17890e7582086eaeb57f9c767d0f46fda69687ab3045"
+    },
+    "expanded-20261209-ms-03-r4/defaker300/defakerone2.jsonl": {
+      "bytes": 808784,
+      "sha256": "7e09a0215319fb0cb28bf38c9804fdec547f10d30717add066358e749f929e90"
+    },
+    "expanded-20261209-ms-03-r4/evaluation/metrics.csv": {
+      "bytes": 2206,
+      "sha256": "acdd6bbbc0a2979f88b23a70830fb442a1d59062fbd0efcd168ea17ea3fca067"
+    },
+    "expanded-20261209-ms-03-r4/evaluation/report.md": {
+      "bytes": 2016,
+      "sha256": "3a1fe29e16c2111effd7d88be9ebb477aacca77f34305fbb89b9dd9275277911"
+    },
+    "expanded-20261209-ms-03-r4/manifest.jsonl": {
+      "bytes": 298573,
+      "sha256": "6848a691a85445ccfdb2802e9eb1d77bbc30cba3733f783ab7762f5d67a6741b"
+    },
+    "expanded-20261209-ms-03-r4/manifest.receipt.json": {
+      "bytes": 388,
+      "sha256": "72b4a1576a31a40564cfb4b21d5512371b9012c1cbde8c04f55c7f421136b66f"
+    },
+    "expanded-20261209-ms-03-r4/native-warm-verified.json": {
+      "bytes": 983,
+      "sha256": "b98071f873b5c4a55e4a4b1bce44ea10ce82a2f928ab08754d78ed3ac7ee6971"
+    },
+    "expanded-20261209-ms-03-r4/native300/native_scale.jsonl": {
+      "bytes": 898796,
+      "sha256": "908b7a602fe466448b33bcf0444df6a4b5cfff6c3250cb40e16aa6cfe219c716"
+    },
+    "expanded-20261209-ms-03-r4/recheck-defaker/run.json": {
+      "bytes": 2679,
+      "sha256": "ab581bddf8a03a7fef206fe74b47c9b3f1cb25401beee1c8fd2da24ddae31bf1"
+    },
+    "expanded-20261209-ms-03-r4/recheck-defaker/samples.jsonl": {
+      "bytes": 80248,
+      "sha256": "7d3804b2b4a8810e5d6d806d7390137f7ced15b9537eb74ace0d1a601c79a430"
+    },
+    "expanded-20261209-ms-03-r4/recheck-defaker/selected_manifest.jsonl": {
+      "bytes": 77149,
+      "sha256": "8d6a2fc5fed7a1f109590ec8ceb947f9b3c0b1cfe54dc5a36c75695aef68fa4e"
+    },
+    "expanded-20261209-ms-03-r4/recheck-defaker/selection.json": {
+      "bytes": 376,
+      "sha256": "b3efd527b4877628eef33e3022eb187b365cb55f79d5fe83e3bfdd335a727ad7"
+    },
+    "expanded-20261209-ms-03-r4/recheck-defaker/summary.json": {
+      "bytes": 1193,
+      "sha256": "917314415db67009566b3c7087772b38c635292144c442dcd625f0b4f5cdb3dc"
+    },
+    "expanded-20261209-ms-03-r4/recheck-defaker/windows.jsonl": {
+      "bytes": 2273957,
+      "sha256": "56c17ae139c0fe32445a9604c08f62fc66776730ce52cb6b0f6b0983c65d15e5"
+    },
+    "expanded-20261209-ms-03-r4/recheck-native/aggregate.json": {
+      "bytes": 1359,
+      "sha256": "51127cfeca5eef45044e442e1078cc32481abab4476f35a9b0eedf796ca9a841"
+    },
+    "expanded-20261209-ms-03-r4/recheck-native/clips.jsonl": {
+      "bytes": 108255,
+      "sha256": "e3bc69802fd94303fb0ada0b4685f1bf861b0b53dc4d44fea3f92adefd42f436"
+    },
+    "expanded-20261209-ms-03-r4/recheck-native/run.json": {
+      "bytes": 4027,
+      "sha256": "8bb6bc25896834e9f68a9c36138866aa23b3e2a5847f3ee37d91eb6aa045ebba"
+    },
+    "expanded-20261209-ms-03-r4/recheck-native/selected-manifest.jsonl": {
+      "bytes": 54967,
+      "sha256": "09ea961f3c1dd3f16f628b340bad2752bedc77c34d2b5c6a70a6e0a28393b8e1"
+    },
+    "expanded-20261209-ms-03-r4/recheck-native/windows.jsonl": {
+      "bytes": 1754264,
+      "sha256": "0080da5e57d59896fce828c91e6e864941921c44bea5e3882d95fc5077aa5670"
+    },
+    "expanded-20261209-ms-03-r4/status.json": {
+      "bytes": 943,
+      "sha256": "1d4958b63addf50037213080bcdfea98960dd1f098da2898cc88b82839f44de3"
+    },
+    "film-tail-library.verified.json": {
+      "bytes": 3175,
+      "sha256": "2275ca0d2b4d10548d4a7b5f7c877379a9f0fdad9777bc91f7cd3f7874995235"
+    },
+    "resume-bootstrap-r4/status.json": {
+      "bytes": 191,
+      "sha256": "2bf7f66e3b2478380f690d8da4c71b8750938c54dcbd24b78b4152e8ec095451"
+    },
+    "resume-r4-launch-result.json": {
+      "bytes": 137,
+      "sha256": "e61767c7329e05cd1f5c4d61ddd66c909c40c2165fb86a396ba5f5cd001b1b80"
+    }
+  },
+  "cloud_root": "/mnt/AI_Video_Lab_20261209",
+  "baseline_valid_rows": {
+    "defakerone2": 300,
+    "native_scale": 300
+  },
+  "independently_verified_rechecks": {
+    "defakerone2": {
+      "videos": 66,
+      "windows": 775
+    },
+    "native_scale": {
+      "videos": 54,
+      "windows": 1519
+    }
+  },
+  "verification_scope": "Files read back from persistent storage; window audit validates recorded frame indices, coverage and aggregation."
+}
