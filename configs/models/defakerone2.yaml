@@ -1,0 +1,25 @@
+# Video-only baseline, not the paper's full entropy-routing system.
+model_id: defakerone2-preview-video-only
+hf_repo: qcf568/DefakerOne2
+revision: 00111bb17f534a42fa66ccd07bb82390a0019174
+subfolder: preview
+dtype: bfloat16
+device: cuda:0
+attn_implementation: sdpa
+
+# Uniformly sample across the whole video. The checkpoint uses 2 FPS / min 4;
+# its default max_frames is 768. We cap at 32 for the initial deployment.
+fps: 2.0
+min_frames: 4
+max_frames: 32
+num_frames: null
+
+# Qwen3VL video size means TOTAL T*H*W pixels, not width or pixels per frame.
+# These two budgets are the checkpoint video_processor defaults.
+min_video_pixels: 4096
+max_video_pixels: 25165824
+
+threshold: 0.5
+minimum_label_mass: 0.01
+strict_output: false
+seed: 20261209

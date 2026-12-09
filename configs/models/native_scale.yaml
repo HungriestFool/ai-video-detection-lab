@@ -1,0 +1,35 @@
+model_id: native_scale_720p
+upstream:
+  repository: https://github.com/mgiant/Qwen2.5ViT-AIGVDetection.git
+  revision: f313500bc6f75a0fc53f01609c38912f36880247
+  directory: third_party/native_scale
+base_model:
+  repo_id: Qwen/Qwen2.5-VL-3B-Instruct
+  revision: 66285546d2b821cf421d4f5eb2576359d3770cd3
+  directory: artifacts/models/Qwen2.5-VL-3B-Instruct
+checkpoint:
+  variant: 720p
+  path: artifacts/models/native_scale/Qwen2.5ViT-720p.pth
+  google_drive_id: 1XKOlVLgFK--dlTNC71O0pHcuhwmx0_Z6
+  size_bytes: 1337515374
+runtime:
+  device: cuda:0
+  seed: 20261209
+  threshold: 0.5
+  attn_implementation: sdpa
+detector:
+  model: Qwen2_5-ViT
+  tuning_mode: sft
+  use_bf16: true
+  head_dtype: bf16
+  num_classes: 1
+  min_pixels: 50176
+  max_pixels: 518400
+  select_frame_nums: 8
+  temporal_pad: false
+  frame_strategy: fps
+  fps: 2
+  patch_size: 14
+  num_workers: 0
+  test_batch_size: 1
+license_status: upstream_code_and_checkpoint_public_no_explicit_license_found

@@ -1,0 +1,51 @@
+# Human-readable release lock. scripts/prepare_datasets.py contains the same
+# pinned values and deliberately uses only Python's standard library.
+seed: 2026
+label_map:
+  real: 0
+  ai_generated: 1
+data_root_example: /mnt/ai-video-data
+default_mode: full
+smoke_samples_per_dataset: 10
+datasets:
+  genbuster-mini:
+    repo: l8cv/GenBuster-200K-mini
+    revision: 58af00f022d8272f42de3be912e9a905bf6087d2
+    archive: GenBuster-200K-mini.zip
+    size_bytes: 5458325142
+    sha256: 332a012eac1c0207378714d639391f991a9a200108d9c3c8f9f493a1e4c81c20
+    real_count: 4800
+    fake_count: 5000
+    smoke_real: 5
+    smoke_fake: 5
+    license: MIT
+    split_note: Opaque filenames do not expose original-video pairing. Exact duplicates are checked, but semantic/source independence is not established.
+  vif-cot:
+    repo: JoeLeelyf/ViF-CoT-4K
+    revision: c9e9b30e47e216f72c50664c43750674a79c0ded
+    archive: source_videos.zip
+    size_bytes: 1294907616
+    sha256: 6f47fc9935c6545c7c237a6d15ef8c0e7e26a6826160bb54a6f2f5e83d2c6fae
+    real_count: 3502
+    fake_count: 3502
+    smoke_real: 5
+    smoke_fake: 5
+    license: CC-BY-4.0 plus source-dataset terms
+    grouping: Original 11-character YouTube source ID, grouping all cuts and real/generated variants together
+  filmbench:
+    repo: skylenage/FilmBench
+    revision: 1ac4811a5553935c8c4ac56a55ecb2e3c9ee99b8
+    metadata: filmbench_videos.csv
+    metadata_size_bytes: 12978024
+    metadata_sha256: 6a474f3082ef503709af1d7e9b7336936d46a58a2fac28b05efcb6be5f577ce5
+    entire_collection_fake_count: 9213
+    default_download_count: 10
+    task_filter: t2v
+    movie_type_filter: 华语剧情
+    generators:
+      - Seedance 2.0
+      - Kling V3
+    grouping: Five distinct reference movies and prompt IDs, two generators per prompt
+    split: external_test
+    metric: AI recall only; no real videos are present
+    license: Apache-2.0 dataset card, with upstream reference-media rights retained

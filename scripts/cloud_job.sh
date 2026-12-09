@@ -1,0 +1,476 @@
+#!/usr/bin/env bash
+# MatPool batch entrypoint. It uses normal container execution, not SSH/Jupyter.
+# /mnt contains plain persistent files; Python environments and vendor code stay
+# on local storage because the persistent mount does not support symlinks.
+set -euo pipefail
+set +x
+
+source_project="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+persist_root="${AIV_PERSIST_ROOT:-/mnt/ai-video}"
+runtime_root="${AIV_RUNTIME_ROOT:-/root/ai-video-runtime}"
+bootstrap_python="${AIV_BOOTSTRAP_PYTHON:-python3}"
+data_mode="${AIV_DATA_MODE:-full}"
+job_id="${AIV_JOB_ID:-$(date -u +%Y%m%dT%H%M%SZ)-$$}"
+job_timeout="${AIV_JOB_TIMEOUT_SECONDS:-14400}"
+
+usage() {
+  cat <<'USAGE'
+Usage: bash /mnt/project/scripts/cloud_job.sh [--plan | --help]
+
+Run as the container's normal batch entrypoint. Configure MatPool's supported
+stop/release-on-exit policy separately; this script exits and does not call an
+undocumented billing or instance API. Do not use it to bypass an SSH/Jupyter
+access restriction.
+
+Environment:
+  AIV_PERSIST_ROOT   Default /mnt/ai-video; models, data, logs and results
+  AIV_RUNTIME_ROOT   Default /root/ai-video-runtime; must not be under /mnt
+  AIV_JOB_ID         Optional unique run identifier; existing runs are preserved
+  AIV_JOB_TIMEOUT_SECONDS  Default 14400; TERM then 45 seconds for final status
+  AIV_DATA_MODE      full (default): complete two mixed sets + 10 FilmBench clips
+                    smoke: only the same 30 initial videos
+  AIV_BOOTSTRAP_PYTHON  Existing Python, default python3
+  AIV_PYTHON        Optional explicit Python 3.11-3.13 for model environments
+  AIV_MANAGED_PYTHON  1 (default): install local managed Python 3.12 if necessary
+  AIV_DEFAKER_CONFIG Optional YAML, relative to the local project or absolute
+  AIV_MIN_PERSIST_FREE_GB / AIV_MIN_LOCAL_FREE_GB  Defaults 45 / 25
+  AIDETECT_DEVICE   Default cuda:0
+  Torch profile is selected from the visible NVIDIA driver before installation:
+    driver <570: torch2.6.0 / torchvision0.21.0 / CUDA11.8
+    driver >=570: torch2.9.0 / torchvision0.24.0 / CUDA12.8
+  DEFAKER_TORCH_VERSION / DEFAKER_TORCHVISION_VERSION / DEFAKER_TORCH_INDEX
+  NATIVE_SCALE_TORCH_VERSION / NATIVE_SCALE_TORCHVISION_VERSION /
+  NATIVE_SCALE_TORCH_INDEX (or TORCH_INDEX_URL) override those defaults.
+
+Outputs: PERSIST/runs/JOB_ID/{status.json,events.jsonl,job.log,preflight-*.json,
+                            source-manifest.json,baseline/}
+Duplicate jobs are rejected by an exclusively created persistent lock file.
+After an untrappable host loss, check that the old instance is stopped before
+manually removing its stale .cloud_job.lock; the script never removes another
+job's lock or existing result directory.
+USAGE
+}
+
+if (($#)); then
+  case "$1" in
+    --help|-h) usage; exit 0 ;;
+    --plan)
+      printf 'source=%s\npersistent=%s\nlocal_runtime=%s\ndata_mode=%s\n' \
+        "${source_project}" "${persist_root}" "${runtime_root}" "${data_mode}"
+      printf '%s\n' 'Stages: copy source; preflight; isolated environments; GPU check; pinned weights; labelled data; two-model baseline; report; exit.'
+      exit 0 ;;
+    *) usage >&2; exit 2 ;;
+  esac
+fi
+if [[ ! "${job_id}" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || [[ "${data_mode}" != full && "${data_mode}" != smoke ]]; then
+  printf '%s\n' 'Invalid AIV_JOB_ID or AIV_DATA_MODE.' >&2; exit 2
+fi
+if [[ ! "${job_timeout}" =~ ^[1-9][0-9]*$ ]]; then
+  printf '%s\n' 'AIV_JOB_TIMEOUT_SECONDS must be a positive integer.' >&2; exit 2
+fi
+if [[ "${AIV_TIMEOUT_ACTIVE:-0}" != 1 ]]; then
+  command -v timeout >/dev/null
+  export AIV_TIMEOUT_ACTIVE=1 AIV_JOB_ID="${job_id}"
+  export AIV_TIMEOUT_DEADLINE="$(( $(date +%s) + job_timeout ))"
+  # GNU timeout owns the process group, so a deadline also terminates installer
+  # or model descendants. The child receives TERM and has time to save status.
+  exec timeout --signal=TERM --kill-after=45s "${job_timeout}s" bash "${BASH_SOURCE[0]}"
+fi
+command -v "${bootstrap_python}" >/dev/null
+
+# Resolve paths before enforcing the local/persistent separation.
+mapfile -t paths < <("${bootstrap_python}" - "${persist_root}" "${runtime_root}" <<'PY'
+from pathlib import Path
+import sys
+for value in sys.argv[1:]:
+    print(Path(value).expanduser().resolve())
+PY
+)
+if ((${#paths[@]} != 2)); then printf '%s\n' 'Path resolution failed.' >&2; exit 2; fi
+persist_root="${paths[0]}"
+runtime_root="${paths[1]}"
+case "${runtime_root}/" in /mnt/*) printf '%s\n' 'Runtime must be on local storage, not /mnt.' >&2; exit 2 ;; esac
+if [[ "${runtime_root}" == / || "${persist_root}" == / || "${persist_root}" == "${runtime_root}" ]]; then
+  printf '%s\n' 'Unsafe or overlapping root directories.' >&2; exit 2
+fi
+case "${persist_root}/" in "${runtime_root}/"*|"${source_project}/"*) printf '%s\n' 'Persistent data must not be nested inside runtime or source code.' >&2; exit 2 ;; esac
+case "${runtime_root}/" in "${persist_root}/"*) printf '%s\n' 'Runtime must not be nested inside persistent data.' >&2; exit 2 ;; esac
+
+run_root="${persist_root}/runs/${job_id}"
+local_project="${runtime_root}/projects/${job_id}"
+models_root="${persist_root}/models"
+data_root="${persist_root}/data"
+lock_path="${persist_root}/.cloud_job.lock"
+started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+stage="initializing"
+job_outcome="failed"
+lock_owned=0
+active_pid=""
+
+mkdir -p "${persist_root}/runs" "${runtime_root}" "${models_root}" "${data_root}"
+# mkdir without -p is intentional: do not overwrite an earlier run.
+mkdir "${run_root}"
+exec > >(tee -a "${run_root}/job.log") 2>&1
+
+write_status() {
+  "${bootstrap_python}" - "${run_root}" "${job_id}" "$1" "${stage}" "$2" "${started_at}" \
+    "${source_project}" "${local_project}" "${models_root}" "${data_root}" "$$" <<'PY'
+from datetime import datetime, timezone
+from pathlib import Path
+import json, os, socket, sys
+folder, job, state, stage, code, started, source, project, models, data, pid = sys.argv[1:]
+root = Path(folder)
+status = {"job_id": job, "state": state, "stage": stage, "exit_code": int(code) if code else None,
+          "started_at": started, "updated_at": datetime.now(timezone.utc).isoformat(),
+          "pid": int(pid), "host": socket.gethostname(), "source_project": source,
+          "local_project": project, "models_root": models, "data_root": data,
+          "run_root": folder, "log_path": str(root / "job.log"),
+          "release_policy": "script exits; provider must separately apply its configured stop/release policy"}
+report = root / "baseline" / "evaluation" / "report.md"
+if report.is_file():
+    status["report"] = str(report)
+temporary = root / "status.json.tmp"
+temporary.write_text(json.dumps(status, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+os.replace(temporary, root / "status.json")
+with (root / "events.jsonl").open("a", encoding="utf-8") as stream:
+    stream.write(json.dumps(status, ensure_ascii=False) + "\n")
+print(json.dumps({k: status[k] for k in ("updated_at", "state", "stage", "exit_code")}), flush=True)
+PY
+}
+
+finish_job() {
+  local code="$1"
+  trap - EXIT INT TERM
+  set +e
+  # A timeout signals the tee process too; final logging must not depend on a
+  # pipe whose reader may already have exited.
+  exec >>"${run_root}/job.log" 2>&1
+  if [[ "${code}" -eq 0 ]]; then job_outcome="complete"; fi
+  write_status "${job_outcome}" "${code}"
+  if [[ "${lock_owned}" -eq 1 ]]; then
+    "${bootstrap_python}" - "${lock_path}" "${job_id}" <<'PY'
+from pathlib import Path
+import json, sys
+path, expected = Path(sys.argv[1]), sys.argv[2]
+if path.is_file() and not path.is_symlink():
+    if json.loads(path.read_text(encoding="utf-8")).get("job_id") == expected:
+        path.unlink()
+PY
+  fi
+  printf 'Job ended with exit=%s; status=%s/status.json\n' "${code}" "${run_root}"
+  exit "${code}"
+}
+
+interrupt_job() {
+  job_outcome="interrupted"
+  local code="$1"
+  if [[ -n "${AIV_TIMEOUT_DEADLINE:-}" ]] && [[ "$(date +%s)" -ge "${AIV_TIMEOUT_DEADLINE}" ]]; then
+    job_outcome="timed_out"
+    code=124
+  fi
+  if [[ -n "${active_pid}" ]]; then kill -TERM "${active_pid}" 2>/dev/null || true; fi
+  exit "${code}"
+}
+trap 'finish_job "$?"' EXIT
+trap 'interrupt_job 130' INT
+trap 'interrupt_job 143' TERM
+
+# O_EXCL avoids reliance on flock support or symlinks on the persistent mount.
+stage="acquiring_lock"
+"${bootstrap_python}" - "${lock_path}" "${job_id}" "$$" "${started_at}" <<'PY'
+import json, os, socket, sys
+path, job, pid, started = sys.argv[1:]
+try:
+    descriptor = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+except FileExistsError:
+    raise SystemExit(f"Another job or a stale lock exists: {path}. Verify the old instance before removing it.")
+with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+    json.dump({"job_id": job, "pid": int(pid), "host": socket.gethostname(), "started_at": started}, stream)
+PY
+lock_owned=1
+write_status running ""
+
+run_step() {
+  stage="$1"; shift
+  write_status running ""
+  # Explicit stdin is essential: noninteractive Bash otherwise gives an async
+  # command /dev/null, discarding callers' Python here-documents.
+  "$@" <&0 &
+  active_pid=$!
+  local code=0
+  wait "${active_pid}" || code=$?
+  active_pid=""
+  if [[ "${code}" -ne 0 ]]; then
+    printf 'Stage %s failed with exit=%s\n' "${stage}" "${code}" >&2
+    return "${code}"
+  fi
+}
+
+retry_download() {
+  local attempt code=1
+  for attempt in 1 2 3; do
+    if "$@"; then return 0; else code=$?; fi
+    if [[ "${attempt}" -lt 3 ]]; then
+      printf 'Download attempt %s failed (exit=%s); retrying preserved partial files.\n' "${attempt}" "${code}" >&2
+      sleep "$((attempt * 5))"
+    fi
+  done
+  return "${code}"
+}
+
+export PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_INPUT=1
+export PIP_CACHE_DIR="${runtime_root}/cache/pip"
+export HF_HOME="${runtime_root}/cache/huggingface"
+export HF_HUB_DISABLE_SYMLINKS_WARNING=1
+export UV_CACHE_DIR="${runtime_root}/cache/uv"
+export UV_PYTHON_INSTALL_DIR="${runtime_root}/python"
+export DEFAKER_VENV="${runtime_root}/venvs/defakerone2"
+export NATIVE_SCALE_VENV="${runtime_root}/venvs/native-scale"
+mkdir -p "${runtime_root}/cache" "${runtime_root}/venvs" "${runtime_root}/projects"
+
+run_step storage_and_source "${bootstrap_python}" - "${source_project}" "${local_project}" \
+  "${persist_root}" "${runtime_root}" "${run_root}" \
+  "${AIV_MIN_PERSIST_FREE_GB:-45}" "${AIV_MIN_LOCAL_FREE_GB:-25}" <<'PY'
+from pathlib import Path
+import hashlib, json, os, shutil, sys, tempfile
+source, destination, persistent, runtime, result = map(Path, sys.argv[1:6])
+for path, minimum in ((persistent, float(sys.argv[6])), (runtime, float(sys.argv[7]))):
+    free = shutil.disk_usage(path).free / 1e9
+    print(f"Free disk at {path}: {free:.1f} GB; minimum {minimum:g} GB", flush=True)
+    if free < minimum:
+        raise SystemExit(f"Insufficient free storage at {path}")
+with tempfile.TemporaryDirectory(prefix="symlink-check-", dir=runtime) as check:
+    check = Path(check)
+    (check / "target").write_text("local runtime")
+    (check / "link").symlink_to(check / "target")
+    assert (check / "link").read_text() == "local runtime"
+required = ("cloud_job.sh", "preflight.py", "setup_defakerone2.sh", "setup_native_scale.sh",
+            "fetch_defaker_weights.py", "fetch_cv_weights.py", "prepare_datasets.py", "run_baselines.sh", "evaluate.py")
+for name in required:
+    if not (source / "scripts" / name).is_file():
+        raise SystemExit(f"Uploaded source is incomplete: scripts/{name}")
+if destination.exists():
+    raise SystemExit(f"Refusing to reuse an existing local source snapshot: {destination}")
+destination.mkdir()
+ignored = shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store")
+for name in ("src", "scripts", "configs", "tests", "docs"):
+    tree = source / name
+    if tree.is_dir():
+        if any(p.is_symlink() for p in tree.rglob("*")):
+            raise SystemExit(f"Source contains symlinks: {tree}")
+        shutil.copytree(tree, destination / name, ignore=ignored)
+for name in ("README.md", "GOAL.md", "PLAN.md", "pyproject.toml", "requirements.txt"):
+    if (source / name).is_file() and not (source / name).is_symlink():
+        shutil.copy2(source / name, destination / name)
+files = [{"path": str(p.relative_to(destination)), "sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "size_bytes": p.stat().st_size}
+         for p in sorted(destination.rglob("*")) if p.is_file()]
+(result / "source-manifest.json").write_text(json.dumps({"source": str(source), "snapshot": str(destination), "files": files}, indent=2) + "\n")
+print(f"Copied {len(files)} source files to local storage; no raw media or model weights copied.")
+PY
+cd "${local_project}"
+defaker_config="${AIV_DEFAKER_CONFIG:-configs/models/defakerone2.yaml}"
+if [[ "${defaker_config}" != /* ]]; then defaker_config="${local_project}/${defaker_config}"; fi
+if [[ ! -f "${defaker_config}" ]]; then
+  printf 'Defaker configuration is missing: %s\n' "${defaker_config}" >&2; exit 2
+fi
+
+# Prefer an existing supported interpreter. Only if needed, install a managed
+# interpreter into local runtime; never replace /usr/bin/python or system libs.
+stage="select_python"
+write_status running ""
+"${bootstrap_python}" - "${runtime_root}" "${run_root}/python-discovery.json" \
+  "${AIV_PYTHON:-}" "${bootstrap_python}" <<'PY'
+import glob, json, shutil, subprocess, sys, tempfile
+from pathlib import Path
+runtime, output, explicit, bootstrap = sys.argv[1:]
+roots = ["/opt/conda", "/opt/miniconda3", "/opt/miniconda", "/opt/anaconda3",
+         "/root/miniconda3", "/root/miniconda", "/root/anaconda3", "/root/miniforge3",
+         "/usr/local/miniconda3", "/usr/local/anaconda3", "/usr/local/conda"]
+candidates = [explicit] if explicit else ["python3.12", "python3.11", "python3.13", bootstrap]
+if not explicit:
+    for root in roots:
+        candidates.append(root + "/bin/python")
+        candidates.extend(sorted(glob.glob(root + "/envs/*/bin/python")))
+    candidates.extend(sorted(glob.glob("/root/.conda/envs/*/bin/python")))
+probe = "import importlib.util,json,sys; print(json.dumps({'version':list(sys.version_info[:3]),'venv':importlib.util.find_spec('venv') is not None,'ensurepip':importlib.util.find_spec('ensurepip') is not None,'base_pip':importlib.util.find_spec('pip') is not None}))"
+report = {"selected": None, "candidates": []}
+seen = set()
+for name in candidates:
+    path = shutil.which(name)
+    if not path or str(Path(path).resolve()) in seen:
+        continue
+    seen.add(str(Path(path).resolve()))
+    row = {"path": path, "venv_ready": False}
+    try:
+        result = subprocess.run([path, "-c", probe], capture_output=True, text=True, timeout=20)
+        if result.returncode:
+            raise RuntimeError((result.stderr.strip() or "Python probe failed")[-500:])
+        row.update(json.loads(result.stdout.splitlines()[-1]))
+        if not (3, 11) <= tuple(row["version"][:2]) <= (3, 13):
+            row["reason"] = "Python version is outside 3.11-3.13"
+        elif not row["venv"] or not row["ensurepip"]:
+            row["reason"] = "venv or ensurepip is unavailable"
+        else:
+            # Test exactly what setup scripts need, including a usable venv pip.
+            # These temporary files remain on local storage and need no network.
+            with tempfile.TemporaryDirectory(prefix="python-probe-", dir=runtime) as temporary:
+                env_path = Path(temporary) / "env"
+                created = subprocess.run([path, "-m", "venv", str(env_path)], capture_output=True, text=True, timeout=90)
+                if created.returncode:
+                    raise RuntimeError((created.stderr.strip() or created.stdout.strip() or "venv creation failed")[-500:])
+                checked = subprocess.run([str(env_path / "bin/python"), "-m", "pip", "--version"], capture_output=True, text=True, timeout=20)
+                if checked.returncode:
+                    raise RuntimeError((checked.stderr.strip() or "venv pip unavailable")[-500:])
+                row["venv_ready"] = True
+                report["selected"] = path
+    except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
+        row["reason"] = str(error)
+    report["candidates"].append(row)
+    print(json.dumps({"python_candidate": row}, ensure_ascii=False), flush=True)
+    if report["selected"]:
+        break
+Path(output).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+if explicit and not report["selected"]:
+    raise SystemExit("Explicit AIV_PYTHON cannot create a supported environment; see python-discovery.json")
+PY
+model_python="$("${bootstrap_python}" -c 'import json,sys; print(json.load(open(sys.argv[1]))["selected"] or "")' "${run_root}/python-discovery.json")"
+if [[ -z "${model_python}" ]]; then
+  if [[ "${AIV_MANAGED_PYTHON:-1}" != 1 ]]; then
+    printf '%s\n' 'Python 3.11-3.13 is required; set AIV_PYTHON or allow local managed Python.' >&2; exit 2
+  fi
+  # Bootstrap uv from its verified official wheel using only the standard
+  # library. The image's /usr/bin/python3 may have neither pip nor ensurepip.
+  run_step install_python_manager "${bootstrap_python}" - "${runtime_root}/bootstrap" <<'PY'
+import hashlib, json, os, platform, shutil, sys, urllib.request, zipfile
+from pathlib import Path
+if platform.system() != "Linux" or platform.machine() not in ("x86_64", "AMD64"):
+    raise SystemExit("Pinned uv bootstrap requires Linux x86_64; specify an existing AIV_PYTHON on other architectures")
+root = Path(sys.argv[1]); root.mkdir(parents=True, exist_ok=True)
+url = "https://files.pythonhosted.org/packages/fa/8a/235e90024d54aa62a5a4f0afe05ae2be3d039ecb90e3cc0048e50bb14b8d/uv-0.9.4-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+expected = "d89f88df09d571f6d06228b32a6a71100905eb64343247317d363bcd774ee870"
+wheel = root / "uv-0.9.4.whl"
+def verified(path):
+    return path.is_file() and not path.is_symlink() and path.stat().st_size == 21308444 and hashlib.sha256(path.read_bytes()).hexdigest() == expected
+if not verified(wheel):
+    partial = root / "uv-0.9.4.whl.part"
+    if partial.is_symlink() or wheel.is_symlink():
+        raise SystemExit("Refusing a symlink in the bootstrap download location")
+    request = urllib.request.Request(url, headers={"User-Agent": "ai-video-detection-lab/1.0"})
+    with urllib.request.urlopen(request, timeout=60) as response, partial.open("wb") as output:
+        shutil.copyfileobj(response, output, 1024 * 1024)
+    if not verified(partial):
+        raise SystemExit("Official uv wheel failed pinned size/SHA256 verification")
+    partial.replace(wheel)
+binary = root / "bin" / "uv"
+binary.parent.mkdir(parents=True, exist_ok=True)
+temporary = binary.with_name("uv.tmp")
+if binary.is_symlink() or temporary.is_symlink():
+    raise SystemExit("Refusing a symlink at the bootstrap executable path")
+with zipfile.ZipFile(wheel) as archive:
+    matches = [name for name in archive.namelist() if name.endswith(".data/scripts/uv")]
+    if len(matches) != 1:
+        raise SystemExit("Pinned uv wheel has an unexpected executable layout")
+    temporary.write_bytes(archive.read(matches[0]))
+os.chmod(temporary, 0o755)
+temporary.replace(binary)
+print(json.dumps({"uv_bootstrap": str(binary), "version": "0.9.4", "sha256": expected, "pip_required": False}), flush=True)
+PY
+  run_step verify_python_manager "${runtime_root}/bootstrap/bin/uv" --version
+  run_step install_python "${runtime_root}/bootstrap/bin/uv" python install 3.12
+  model_python="$("${runtime_root}/bootstrap/bin/uv" python find --managed-python --no-project 3.12)"
+fi
+"${model_python}" -c 'import sys; assert (3,11) <= sys.version_info[:2] <= (3,13), "Python 3.11-3.13 required"'
+export DEFAKER_PYTHON="${model_python}" NATIVE_SCALE_PYTHON="${model_python}" AIDETECT_PYTHON="${model_python}"
+
+run_step preflight_before "${model_python}" scripts/preflight.py \
+  --project-root "${local_project}" --models-root "${models_root}" --data-root "${data_root}" \
+  --results-root "${run_root}" --output "${run_root}/preflight-before.json" --require-gpu
+command -v nvidia-smi >/dev/null
+nvidia-smi --query-gpu=name,uuid,memory.total,driver_version --format=csv
+
+stage="select_torch_profile"
+write_status running ""
+driver_major="$("${model_python}" - "${run_root}/preflight-before.json" <<'PY'
+import json, sys
+from pathlib import Path
+devices = json.loads(Path(sys.argv[1]).read_text())["gpus"].get("devices", [])
+if not devices:
+    raise SystemExit("Cannot select a Torch profile without a verified NVIDIA driver")
+print(min(int(device["driver_version"].split(".")[0]) for device in devices))
+PY
+)"
+if ((driver_major < 570)); then
+  torch_profile="cuda118_driver_compatibility"
+  default_torch="2.6.0"; default_torchvision="0.21.0"
+  default_torch_index="https://download.pytorch.org/whl/cu118"
+else
+  torch_profile="cuda128"
+  default_torch="2.9.0"; default_torchvision="0.24.0"
+  default_torch_index="https://download.pytorch.org/whl/cu128"
+fi
+export DEFAKER_TORCH_VERSION="${DEFAKER_TORCH_VERSION:-${default_torch}}"
+export DEFAKER_TORCHVISION_VERSION="${DEFAKER_TORCHVISION_VERSION:-${default_torchvision}}"
+export DEFAKER_TORCH_INDEX="${DEFAKER_TORCH_INDEX:-${default_torch_index}}"
+export NATIVE_SCALE_TORCH_VERSION="${NATIVE_SCALE_TORCH_VERSION:-${default_torch}}"
+export NATIVE_SCALE_TORCHVISION_VERSION="${NATIVE_SCALE_TORCHVISION_VERSION:-${default_torchvision}}"
+export TORCH_INDEX_URL="${TORCH_INDEX_URL:-${default_torch_index}}"
+export NATIVE_SCALE_TORCH_INDEX="${NATIVE_SCALE_TORCH_INDEX:-${TORCH_INDEX_URL}}"
+"${model_python}" - "${run_root}/torch-profile.json" "${torch_profile}" "${driver_major}" <<'PY'
+import json, os, sys
+from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
+def clean_index(value):
+    parsed = urlsplit(value)
+    host = parsed.hostname or ""
+    if parsed.port:
+        host += ":" + str(parsed.port)
+    return urlunsplit((parsed.scheme, host, parsed.path, "", ""))
+profile = {"profile": sys.argv[2], "minimum_driver_major": int(sys.argv[3]),
+           "validation": "official package and interface compatibility checked; target GPU forward pass remains to be verified"}
+for model, prefix in (("defakerone2", "DEFAKER"), ("native_scale", "NATIVE_SCALE")):
+    profile[model] = {"torch": os.environ[prefix + "_TORCH_VERSION"],
+                      "torchvision": os.environ[prefix + "_TORCHVISION_VERSION"],
+                      "index": clean_index(os.environ[prefix + "_TORCH_INDEX"])}
+Path(sys.argv[1]).write_text(json.dumps(profile, indent=2) + "\n")
+print(json.dumps(profile), flush=True)
+PY
+
+run_step setup_defakerone2 bash scripts/setup_defakerone2.sh
+run_step setup_native_scale bash scripts/setup_native_scale.sh
+run_step preflight_after "${DEFAKER_VENV}/bin/python" scripts/preflight.py \
+  --project-root "${local_project}" --models-root "${models_root}" --data-root "${data_root}" \
+  --results-root "${run_root}" --output "${run_root}/preflight-after.json" --check-runtime --require-gpu
+run_step native_gpu_check "${NATIVE_SCALE_VENV}/bin/python" - <<'PY'
+import torch
+assert torch.cuda.is_available(), "Native-Scale environment cannot access CUDA"
+assert torch.cuda.is_bf16_supported(), "The selected GPU/runtime does not support BF16"
+probe = torch.ones(1, device="cuda", dtype=torch.bfloat16)
+torch.cuda.synchronize()
+print({"gpu": torch.cuda.get_device_name(0), "probe": probe.item(), "torch": torch.__version__}, flush=True)
+PY
+
+run_step download_defakerone2 retry_download "${DEFAKER_VENV}/bin/python" scripts/fetch_defaker_weights.py \
+  --dest "${models_root}/defakerone2"
+run_step download_native_scale retry_download "${NATIVE_SCALE_VENV}/bin/python" scripts/fetch_cv_weights.py \
+  --variant 720p --output-dir "${models_root}/native_scale" \
+  --base-output-dir "${models_root}/Qwen2.5-VL-3B-Instruct"
+run_step prepare_datasets retry_download "${model_python}" scripts/prepare_datasets.py \
+  --root "${data_root}" --mode "${data_mode}"
+
+stage="baseline_and_report"
+write_status running ""
+baseline_code=0
+run_step baseline_and_report bash scripts/run_baselines.sh \
+  --manifest "${data_root}/manifests/smoke.jsonl" --outdir "${run_root}/baseline" \
+  --defaker-config "${defaker_config}" \
+  --defaker-model "${models_root}/defakerone2/preview" \
+  --native-checkpoint "${models_root}/native_scale/Qwen2.5ViT-720p.pth" \
+  --native-base "${models_root}/Qwen2.5-VL-3B-Instruct" \
+  --native-source "${local_project}/third_party/native_scale" || baseline_code=$?
+if [[ "${baseline_code}" -eq 0 ]]; then
+  job_outcome="complete"
+else
+  job_outcome="partial_with_errors"
+fi
+stage="finished"
+exit "${baseline_code}"
