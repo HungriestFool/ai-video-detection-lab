@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import urllib.request
 import zipfile
@@ -13,10 +14,17 @@ import zipfile
 
 VARIANTS = {
     "448p": {"id": "155ywOZpTu69tm6khb54gYNcOnHQlhyBi", "size": 1337515773},
-    "720p": {"id": "1XKOlVLgFK--dlTNC71O0pHcuhwmx0_Z6", "size": 1337515374},
+    "720p": {
+        "id": "1XKOlVLgFK--dlTNC71O0pHcuhwmx0_Z6",
+        "size": 1337515374,
+        # Fingerprint of our complete official Drive download, not an author signature.
+        "reference_sha256": "1cd9c3b7b9ecfe68ccc121a556a7a9db551f50d672c904751e98540860021e3d",
+    },
 }
 BASE_MODEL = "Qwen/Qwen2.5-VL-3B-Instruct"
 BASE_REVISION = "66285546d2b821cf421d4f5eb2576359d3770cd3"
+OFFICIAL_HF_ENDPOINT = "https://huggingface.co"
+ALLOWED_HF_ENDPOINTS = (OFFICIAL_HF_ENDPOINT, "https://hf-mirror.com")
 
 
 def file_hash(path: Path) -> str:
@@ -27,6 +35,27 @@ def file_hash(path: Path) -> str:
     return digest.hexdigest()
 
 
+def verify_checkpoint(path: Path, spec: dict) -> str:
+    """Validate complete bytes before accepting an existing file or a download."""
+    if path.stat().st_size != spec["size"] or not zipfile.is_zipfile(path):
+        raise RuntimeError(f"Checkpoint size/ZIP validation failed: {path}")
+    digest = file_hash(path)
+    reference = spec.get("reference_sha256")
+    if reference is not None and digest != reference:
+        raise RuntimeError(f"Checkpoint SHA-256 differs from the recorded official-download copy: {path}")
+    return digest
+
+
+def parse_hf_endpoint(value: str) -> str:
+    endpoint = value.strip().rstrip("/")
+    if endpoint not in ALLOWED_HF_ENDPOINTS:
+        raise argparse.ArgumentTypeError(
+            "HF endpoint must be https://huggingface.co or https://hf-mirror.com; "
+            "credentials, extra paths and other hosts are not allowed"
+        )
+    return endpoint
+
+
 def download_checkpoint(variant: str, directory: Path) -> dict:
     spec = VARIANTS[variant]
     directory.mkdir(parents=True, exist_ok=True)
@@ -34,8 +63,7 @@ def download_checkpoint(variant: str, directory: Path) -> dict:
     part = target.with_suffix(".pth.part")
     url = f"https://drive.usercontent.google.com/download?id={spec['id']}&export=download&confirm=t"
     if target.exists():
-        if target.stat().st_size != spec["size"] or not zipfile.is_zipfile(target):
-            raise RuntimeError(f"Existing checkpoint is incomplete or invalid: {target}")
+        digest = verify_checkpoint(target, spec)
     else:
         offset = part.stat().st_size if part.exists() else 0
         if offset > spec["size"]:
@@ -58,15 +86,23 @@ def download_checkpoint(variant: str, directory: Path) -> dict:
                 with part.open(mode) as stream:
                     for chunk in iter(lambda: response.read(8 * 1024 * 1024), b""):
                         stream.write(chunk)
-        if part.stat().st_size != spec["size"] or not zipfile.is_zipfile(part):
-            raise RuntimeError(f"Download size/ZIP validation failed: {part}")
+        digest = verify_checkpoint(part, spec)
         part.rename(target)
     receipt = {
         "path": str(target.resolve()), "variant": variant,
         "source_page": f"https://drive.google.com/file/d/{spec['id']}/view",
-        "size_bytes": target.stat().st_size, "sha256": file_hash(target),
+        "size_bytes": target.stat().st_size, "sha256": digest,
         "sha256_origin": "computed_locally_no_author_checksum_published",
     }
+    if "reference_sha256" in spec:
+        receipt.update(
+            reference_sha256=spec["reference_sha256"],
+            reference_sha256_verified=True,
+            reference_sha256_origin=(
+                "locally_recorded_fingerprint_of_complete_official_google_drive_download; "
+                "not_an_author_published_checksum_or_signature"
+            ),
+        )
     target.with_suffix(".download.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
     return receipt
 
@@ -78,6 +114,11 @@ def main() -> int:
     parser.add_argument("--base-output-dir", type=Path, default=Path("artifacts/models/Qwen2.5-VL-3B-Instruct"))
     parser.add_argument("--skip-checkpoint", action="store_true")
     parser.add_argument("--skip-base", action="store_true")
+    parser.add_argument(
+        "--hf-endpoint", type=parse_hf_endpoint,
+        default=os.environ.get("AIV_HF_ENDPOINT", OFFICIAL_HF_ENDPOINT),
+        help="Base configuration source only: official Hugging Face (default) or third-party hf-mirror.com; also AIV_HF_ENDPOINT",
+    )
     args = parser.parse_args()
     receipts = {}
     if not args.skip_checkpoint:
@@ -91,12 +132,20 @@ def main() -> int:
             repo_id=BASE_MODEL, revision=BASE_REVISION,
             local_dir=args.base_output_dir,
             allow_patterns=["*.json", "*.txt", "*.jinja", "LICENSE", "README.md"],
+            endpoint=args.hf_endpoint, token=False,
         )
         receipts["base"] = {
             "repo_id": BASE_MODEL, "revision": BASE_REVISION,
             "directory": str(args.base_output_dir.resolve()),
+            "endpoint": args.hf_endpoint,
+            "endpoint_kind": "official" if args.hf_endpoint == OFFICIAL_HF_ENDPOINT else "third_party_mirror",
+            "authentication_token_used": False,
+            "cache_reuse_possible": True,
             "contains_language_model_weights": False,
         }
+        (args.base_output_dir / "download_receipt.json").write_text(
+            json.dumps(receipts["base"], indent=2) + "\n", encoding="utf-8"
+        )
     print(json.dumps(receipts, indent=2))
     return 0
 

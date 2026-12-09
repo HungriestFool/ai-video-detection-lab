@@ -57,16 +57,24 @@ SPECS = {
 }
 DEFAULT_FILM_MODELS = ("Seedance 2.0", "Kling V3")
 CHUNK = 4 * 1024 * 1024
+OFFICIAL_HF_ENDPOINT = "https://huggingface.co"
+
+
+def validate_hf_endpoint(value):
+    if value not in ("https://huggingface.co", "https://hf-mirror.com"):
+        raise ValueError("HF endpoint must be exactly https://huggingface.co or https://hf-mirror.com; no credentials, port, query or path")
+    return value
 
 
 def log(message):
     print(message, file=sys.stderr, flush=True)
 
 
-def url_for(spec, relative):
+def url_for(spec, relative, endpoint=OFFICIAL_HF_ENDPOINT):
     safe_member(relative)
-    return "https://huggingface.co/datasets/{}/resolve/{}/{}".format(
-        spec["repo"], spec["revision"], urllib.parse.quote(relative, safe="/"))
+    validate_hf_endpoint(endpoint)
+    return "{}/datasets/{}/resolve/{}/{}".format(
+        endpoint, spec["repo"], spec["revision"], urllib.parse.quote(relative, safe="/"))
 
 
 def request(url, headers=None):
@@ -461,6 +469,9 @@ def save_manifests(root, dataset, records, smoke, mode):
     write_jsonl(folder / ("smoke10.plan.jsonl" if mode == "plan" else "smoke10.jsonl"), smoke)
     summary = {
         "dataset": dataset, "mode": mode, "source": SPECS[dataset],
+        "official_source_endpoint": OFFICIAL_HF_ENDPOINT,
+        "download_endpoint": records[0].get("download_endpoint", OFFICIAL_HF_ENDPOINT) if records else OFFICIAL_HF_ENDPOINT,
+        "download_endpoint_semantics": "configured public transport; previously verified local files may be reused",
         "labels": dict(collections.Counter(r["label"] for r in records)),
         "splits": dict(collections.Counter(r["split"] for r in records)),
         "downloaded_videos": sum(r["available"] for r in records),
@@ -471,9 +482,9 @@ def save_manifests(root, dataset, records, smoke, mode):
     return summary
 
 
-def prepare_archive(dataset, root, mode, seed):
+def prepare_archive(dataset, root, mode, seed, endpoint=OFFICIAL_HF_ENDPOINT):
     spec = SPECS[dataset]
-    url = url_for(spec, spec["archive"])
+    url = url_for(spec, spec["archive"], endpoint)
     extraction_root = root / "datasets" / dataset
     local_archive = root / "downloads" / spec["archive"]
     if mode == "full":
@@ -496,6 +507,8 @@ def prepare_archive(dataset, root, mode, seed):
         counts = dict(collections.Counter(r["label"] for r in records))
         if counts != spec["counts"]:
             raise ValueError(f"Pinned dataset count mismatch: {dataset}, {counts}")
+        for row in records:
+            row["download_endpoint"] = endpoint
         smoke = balanced_smoke(records, seed)
         selected = records if mode == "full" else smoke if mode == "smoke" else []
         for index, row in enumerate(selected, 1):
@@ -583,20 +596,22 @@ def hf_file_metadata(spec, member):
     return int(item["size"]), digest
 
 
-def prepare_filmbench(root, mode, seed, full=False):
+def prepare_filmbench(root, mode, seed, full=False, endpoint=OFFICIAL_HF_ENDPOINT):
     spec = SPECS["filmbench"]
     metadata_path = root / "metadata" / "filmbench_videos.csv"
-    download_file(url_for(spec, spec["metadata"]), metadata_path,
+    download_file(url_for(spec, spec["metadata"], endpoint), metadata_path,
                   size=spec["metadata_size"], sha256=spec["metadata_sha256"])
     records = film_rows(metadata_path.read_bytes(), root / "datasets" / "filmbench")
     if len(records) != 9213:
         raise ValueError(f"Pinned FilmBench count mismatch: {len(records)}")
+    for row in records:
+        row["download_endpoint"] = endpoint
     smoke = select_film_smoke(records, seed)
     chosen = records if full else smoke
     if mode != "plan":
         for index, row in enumerate(chosen, 1):
             size, digest = hf_file_metadata(spec, row["archive_member"])
-            download_file(url_for(spec, row["archive_member"]), row["path"], size=size, sha256=digest)
+            download_file(url_for(spec, row["archive_member"], endpoint), row["path"], size=size, sha256=digest)
             row.update({"sha256": digest, "size_bytes": size, "available": True})
             log(f"filmbench: verified {index}/{len(chosen)} videos")
     summary = save_manifests(root, "filmbench", records, smoke, mode)
@@ -610,6 +625,9 @@ def main():
     parser.add_argument("--mode", choices=("plan", "smoke", "full"), default="full",
                         help="plan: metadata only; smoke: selected 30 videos; full: full two mixed sets and 10 FilmBench videos")
     parser.add_argument("--seed", type=int, default=2026)
+    parser.add_argument("--hf-endpoint", type=validate_hf_endpoint,
+                        default=os.environ.get("AIV_HF_ENDPOINT", OFFICIAL_HF_ENDPOINT),
+                        help="Public resolve downloads only: official HF or hf-mirror.com. Metadata/SHA provenance stays official.")
     parser.add_argument("--full-filmbench", action="store_true", help="Explicitly download all 9,213 FilmBench videos (~144 GB)")
     args = parser.parse_args()
     root = args.root.expanduser().resolve()
@@ -618,9 +636,9 @@ def main():
     for dataset in args.datasets:
         log(f"Preparing {dataset}, mode={args.mode}, revision={SPECS[dataset]['revision']}")
         if dataset == "filmbench":
-            smoke, summary = prepare_filmbench(root, args.mode, args.seed, args.full_filmbench)
+            smoke, summary = prepare_filmbench(root, args.mode, args.seed, args.full_filmbench, args.hf_endpoint)
         else:
-            smoke, summary = prepare_archive(dataset, root, args.mode, args.seed)
+            smoke, summary = prepare_archive(dataset, root, args.mode, args.seed, args.hf_endpoint)
         all_smoke.extend(smoke)
         summaries.append(summary)
     name = "smoke.plan.jsonl" if args.mode == "plan" else "smoke.jsonl"

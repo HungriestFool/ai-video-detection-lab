@@ -8,7 +8,9 @@ from datetime import datetime, timezone
 import hashlib
 import importlib.metadata
 import json
+import os
 from pathlib import Path, PurePosixPath
+import re
 import shutil
 import sys
 import time
@@ -21,6 +23,19 @@ REVISION = "00111bb17f534a42fa66ccd07bb82390a0019174"
 SUBFOLDER = "preview"
 MANIFEST_NAME = "download_manifest.json"
 METADATA_URL = f"https://huggingface.co/api/models/{REPO_ID}/revision/{REVISION}?blobs=true"
+ALLOWED_ENDPOINTS = {"https://huggingface.co", "https://hf-mirror.com"}
+ROOT_DOCUMENTS = {"README.md", "LICENSE", "LICENSE.md", "LICENSE.txt"}
+REQUIRED_FILES = {f"{SUBFOLDER}/{name}" for name in (
+    "config.json", "model.safetensors", "processor_config.json", "tokenizer.json",
+    "tokenizer_config.json", "chat_template.jinja", "preprocessor_config.json", "generation_config.json",
+)}
+
+
+def checked_endpoint(value: str) -> str:
+    endpoint = value.strip().rstrip("/")
+    if endpoint not in ALLOWED_ENDPOINTS:
+        raise ValueError("hf-endpoint must be https://huggingface.co or https://hf-mirror.com")
+    return endpoint
 
 
 def now_utc() -> str:
@@ -41,6 +56,72 @@ def checked_relative_path(value: str) -> str:
     return str(path)
 
 
+def validate_catalog(data: dict) -> dict:
+    """Validate a pinned official-metadata snapshot, not a mirror's file list.
+
+    A local snapshot is an operator-provided trust input; its byte-level SHA-256
+    is recorded by load_catalog_file so the exact reference remains auditable.
+    """
+    if not isinstance(data, dict):
+        raise ValueError("catalog must be a JSON object")
+    expected = {"repo_id": REPO_ID, "revision": REVISION,
+                "subfolder": SUBFOLDER, "metadata_url": METADATA_URL}
+    if type(data.get("schema_version")) is not int or data["schema_version"] != 1:
+        raise ValueError("unsupported catalog schema_version")
+    for key, value in expected.items():
+        if data.get(key) != value:
+            raise ValueError(f"catalog {key} does not match the pinned official reference")
+    entries = data.get("files")
+    if not isinstance(entries, list) or not entries:
+        raise ValueError("catalog files must be a nonempty list")
+    checked, seen = [], set()
+    for entry in entries:
+        if not isinstance(entry, dict) or not isinstance(entry.get("path"), str):
+            raise ValueError("catalog file requires a string path")
+        relative = checked_relative_path(entry["path"])
+        if relative != entry["path"] or relative in seen:
+            raise ValueError(f"duplicate or noncanonical catalog path: {entry['path']}")
+        if not (relative.startswith(SUBFOLDER + "/") or relative in ROOT_DOCUMENTS):
+            raise ValueError(f"catalog contains a file outside preview/documents: {relative}")
+        size = entry.get("size_bytes")
+        if type(size) is not int or size < 0 or (relative in REQUIRED_FILES and size == 0):
+            raise ValueError(f"invalid catalog file size: {relative}")
+        hashes = {}
+        for key, length in (("expected_sha256", 64), ("expected_git_blob_sha1", 40)):
+            value = entry.get(key)
+            if value is not None:
+                if not isinstance(value, str) or re.fullmatch(rf"[0-9a-fA-F]{{{length}}}", value) is None:
+                    raise ValueError(f"invalid {key}: {relative}")
+                value = value.lower()
+            hashes[key] = value
+        if not any(hashes.values()):
+            raise ValueError(f"catalog file has no checksum: {relative}")
+        if relative in {f"{SUBFOLDER}/model.safetensors", f"{SUBFOLDER}/tokenizer.json"} and not hashes["expected_sha256"]:
+            raise ValueError(f"this pinned LFS file requires a SHA-256 checksum: {relative}")
+        checked.append({"path": relative, "size_bytes": size, **hashes})
+        seen.add(relative)
+    if not REQUIRED_FILES <= seen:
+        raise ValueError(f"catalog is incomplete: missing {sorted(REQUIRED_FILES - seen)}")
+    total = sum(entry["size_bytes"] for entry in checked)
+    if type(data.get("total_size_bytes")) is not int or data["total_size_bytes"] != total:
+        raise ValueError("catalog total_size_bytes does not match its files")
+    result = {"schema_version": 1, **expected, "total_size_bytes": total,
+              "files": sorted(checked, key=lambda entry: entry["path"])}
+    if isinstance(data.get("metadata_fetched_at_utc"), str):
+        result["metadata_fetched_at_utc"] = data["metadata_fetched_at_utc"]
+    return result
+
+
+def load_catalog_file(path: Path) -> dict:
+    path = path.expanduser().resolve()
+    raw = path.read_bytes()
+    catalog = validate_catalog(json.loads(raw))
+    catalog["catalog_source"] = {"kind": "local_snapshot", "path": str(path),
+                                 "sha256": hashlib.sha256(raw).hexdigest(),
+                                 "declared_official_metadata_url": METADATA_URL}
+    return catalog
+
+
 def fetch_catalog() -> dict:
     request = urllib.request.Request(METADATA_URL, headers={"User-Agent": "ai-video-detection-lab/1"})
     for attempt in range(3):
@@ -55,10 +136,9 @@ def fetch_catalog() -> dict:
     if data.get("sha") != REVISION or data.get("private") or data.get("gated"):
         raise ValueError("expected pinned public, ungated checkpoint metadata")
     selected = []
-    root_documents = {"README.md", "LICENSE", "LICENSE.md", "LICENSE.txt"}
     for sibling in data.get("siblings", []):
         relative = checked_relative_path(sibling["rfilename"])
-        if not (relative.startswith(SUBFOLDER + "/") or relative in root_documents):
+        if not (relative.startswith(SUBFOLDER + "/") or relative in ROOT_DOCUMENTS):
             continue
         size = sibling.get("size")
         if type(size) is not int or size < 0:
@@ -67,17 +147,13 @@ def fetch_catalog() -> dict:
         selected.append({"path": relative, "size_bytes": size,
                          "expected_sha256": lfs.get("sha256"),
                          "expected_git_blob_sha1": sibling.get("blobId") if not lfs else None})
-    filenames = {item["path"] for item in selected}
-    required = {f"{SUBFOLDER}/{name}" for name in
-                ("config.json", "model.safetensors", "processor_config.json", "tokenizer.json", "tokenizer_config.json")}
-    if not required <= filenames:
-        raise ValueError(f"checkpoint is incomplete: missing {sorted(required - filenames)}")
-    if not all(item["expected_sha256"] or item["expected_git_blob_sha1"] for item in selected):
-        raise ValueError("server did not supply a cryptographic checksum for every selected file")
-    return {"schema_version": 1, "repo_id": REPO_ID, "revision": REVISION,
-            "subfolder": SUBFOLDER, "metadata_url": METADATA_URL, "metadata_fetched_at_utc": now_utc(),
-            "total_size_bytes": sum(item["size_bytes"] for item in selected),
-            "files": sorted(selected, key=lambda item: item["path"])}
+    catalog = validate_catalog({"schema_version": 1, "repo_id": REPO_ID, "revision": REVISION,
+                                "subfolder": SUBFOLDER, "metadata_url": METADATA_URL,
+                                "metadata_fetched_at_utc": now_utc(),
+                                "total_size_bytes": sum(item["size_bytes"] for item in selected),
+                                "files": selected})
+    catalog["catalog_source"] = {"kind": "official_api", "url": METADATA_URL}
+    return catalog
 
 
 def regular_destination_file(destination: Path, relative: str) -> Path:
@@ -135,9 +211,13 @@ def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description=__doc__)
     result.add_argument("--dest", type=Path, default=Path("/mnt/models/defakerone2"))
     result.add_argument("--workers", type=int, default=2)
+    result.add_argument("--hf-endpoint", default=os.environ.get("AIV_HF_ENDPOINT") or "https://huggingface.co",
+                        help="weight-download endpoint; checksums come from the official API or an explicit local snapshot")
+    result.add_argument("--catalog-file", type=Path,
+                        help="offline official metadata snapshot; validate pinned identity, sizes and checksums without an API request")
     result.add_argument("--reserve-gib", type=float, default=1.0, help="additional free-space margin")
     mode = result.add_mutually_exclusive_group()
-    mode.add_argument("--dry-run", action="store_true", help="read remote metadata; do not create files or download weights")
+    mode.add_argument("--dry-run", action="store_true", help="read the selected metadata source; do not create files or download weights")
     mode.add_argument("--verify-only", action="store_true", help="offline verification using saved download_manifest.json")
     result.add_argument("--force-redownload", action="store_true", help="replace selected files from the same pinned revision")
     return result
@@ -145,20 +225,22 @@ def parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
+    download_endpoint = checked_endpoint(args.hf_endpoint)
     if args.workers < 1 or args.reserve_gib < 0:
         raise ValueError("workers must be positive and reserve-gib nonnegative")
     destination = args.dest.expanduser().absolute()
     manifest_path = destination / MANIFEST_NAME
     if args.verify_only:
+        if args.catalog_file is not None:
+            raise ValueError("--verify-only uses its saved receipt; do not combine it with --catalog-file")
         catalog = json.loads(manifest_path.read_text(encoding="utf-8"))
-        if catalog.get("repo_id") != REPO_ID or catalog.get("revision") != REVISION or catalog.get("subfolder") != SUBFOLDER:
-            raise ValueError("saved manifest does not describe the expected pinned preview checkpoint")
-        catalog["files"] = verify_files(destination, catalog)
+        validated = validate_catalog(catalog)
+        catalog["files"] = verify_files(destination, validated)
         catalog.update(state="verified", verified_at_utc=now_utc())
         atomic_json(manifest_path, catalog)
         print(json.dumps({"verified": True, "files": len(catalog["files"]), "manifest": str(manifest_path)}))
         return 0
-    catalog = fetch_catalog()
+    catalog = load_catalog_file(args.catalog_file) if args.catalog_file is not None else fetch_catalog()
     remaining = 0
     for entry in catalog["files"]:
         path = regular_destination_file(destination, entry["path"])
@@ -167,6 +249,8 @@ def main(argv: list[str] | None = None) -> int:
             remaining += entry["size_bytes"]
     disk = shutil.disk_usage(nearest_existing(destination))
     plan = {"repo_id": REPO_ID, "revision": REVISION, "subfolder": SUBFOLDER,
+            "download_endpoint": download_endpoint,
+            "catalog_source": catalog["catalog_source"],
             "destination": str(destination), "file_count": len(catalog["files"]),
             "total_size_bytes": catalog["total_size_bytes"], "additional_bytes_upper_bound": remaining,
             "free_bytes": disk.free, "files": catalog["files"]}
@@ -179,6 +263,7 @@ def main(argv: list[str] | None = None) -> int:
     from huggingface_hub import snapshot_download
 
     catalog.update(state="downloading", started_at_utc=now_utc(),
+                   download_endpoint=download_endpoint,
                    downloader="huggingface_hub.snapshot_download",
                    downloader_version=importlib.metadata.version("huggingface_hub"))
     atomic_json(manifest_path, catalog)
@@ -189,7 +274,8 @@ def main(argv: list[str] | None = None) -> int:
         snapshot_download(repo_id=REPO_ID, revision=REVISION, repo_type="model",
                           allow_patterns=[entry["path"] for entry in catalog["files"]],
                           local_dir=str(destination), max_workers=args.workers,
-                          token=False, force_download=args.force_redownload, etag_timeout=45)
+                          token=False, endpoint=download_endpoint,
+                          force_download=args.force_redownload, etag_timeout=45)
         catalog["files"] = verify_files(destination, catalog)
     except Exception as error:
         catalog.update(state="failed", failure_type=type(error).__name__, failed_at_utc=now_utc())

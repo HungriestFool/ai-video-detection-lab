@@ -11,17 +11,42 @@ native_torchvision_version="${NATIVE_SCALE_TORCHVISION_VERSION:-0.24.0}"
 native_torch_index="${NATIVE_SCALE_TORCH_INDEX:-${TORCH_INDEX_URL:-https://download.pytorch.org/whl/cu128}}"
 
 "${native_python}" -c 'import sys; assert sys.version_info >= (3, 11), "Python >=3.11 is required"'
-if [[ ! -x "${native_venv}/bin/python" ]]; then
-  "${native_python}" -m venv "${native_venv}"
-fi
-"${native_venv}/bin/python" -m pip install --upgrade pip
-"${native_venv}/bin/python" -m pip install --index-url "${native_torch_index}" \
-  "torch==${native_torch_version}" "torchvision==${native_torchvision_version}"
-"${native_venv}/bin/python" -m pip install \
+native_requirements=(
   'transformers==5.27.0' 'peft==0.22.0' 'safetensors==0.8.0' \
   'huggingface-hub==2.6.0' 'numpy==2.3.5' 'pandas==2.3.3' \
   'PyYAML==6.0.3' 'Pillow==12.0.0' 'decord==0.6.0'
-"${native_venv}/bin/python" -m pip check
+)
+if [[ "${AIV_REUSE_IMAGE_TORCH:-0}" == 1 ]]; then
+  reuse_helper="${project_root}/scripts/image_torch_reuse.py"
+  "${native_python}" "${reuse_helper}" prepare --venv "${native_venv}" \
+    --device "${AIDETECT_DEVICE:-cuda:0}"
+  "${native_venv}/bin/python" -m pip install --only-binary=:all: --no-deps --ignore-installed \
+    'transformers==5.27.0' 'huggingface-hub==2.6.0' 'tokenizers>=0.23.1,<0.24.0'
+  "${native_venv}/bin/python" -m pip install --only-binary=:all: --dry-run \
+    --report "${native_venv}/reuse-install-plan.json" \
+    -c "${native_venv}/image-torch-constraints.txt" "${native_requirements[@]}"
+  "${native_venv}/bin/python" "${reuse_helper}" check-plan \
+    --report "${native_venv}/reuse-install-plan.json"
+  "${native_venv}/bin/python" -m pip install --only-binary=:all: \
+    --report "${native_venv}/reuse-install-report.json" \
+    -c "${native_venv}/image-torch-constraints.txt" "${native_requirements[@]}"
+  "${native_venv}/bin/python" "${reuse_helper}" check-plan \
+    --report "${native_venv}/reuse-install-report.json"
+  # The shared image may contain unrelated applications with conflicting pins.
+  # Validate the complete required runtime closure instead of globally ignoring
+  # pip-check failures or rejecting this model for an unrelated application.
+  "${native_venv}/bin/python" "${reuse_helper}" verify-stack \
+    --venv "${native_venv}" --transformers-version 5.27.0 --required "${native_requirements[@]}"
+else
+  if [[ ! -x "${native_venv}/bin/python" ]]; then
+    "${native_python}" -m venv "${native_venv}"
+  fi
+  "${native_venv}/bin/python" -m pip install --upgrade pip
+  "${native_venv}/bin/python" -m pip install --index-url "${native_torch_index}" \
+    "torch==${native_torch_version}" "torchvision==${native_torchvision_version}"
+  "${native_venv}/bin/python" -m pip install "${native_requirements[@]}"
+  "${native_venv}/bin/python" -m pip check
+fi
 
 if [[ ! -d "${native_vendor}/.git" ]]; then
   mkdir -p "$(dirname "${native_vendor}")"

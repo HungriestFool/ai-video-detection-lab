@@ -32,6 +32,9 @@ Environment:
   AIV_BOOTSTRAP_PYTHON  Existing Python, default python3
   AIV_PYTHON        Optional explicit Python 3.11-3.13 for model environments
   AIV_MANAGED_PYTHON  1 (default): install local managed Python 3.12 if necessary
+  AIV_PROBE_DOWNLOAD_SOURCES  1: measure public package/model/data routes first
+  AIV_PROBE_ONLY     1: finish after recording on-host download probes
+  AIV_REUSE_IMAGE_TORCH  1: explicitly reuse verified image Torch 2.6/vision 0.21
   AIV_DEFAKER_CONFIG Optional YAML, relative to the local project or absolute
   AIV_MIN_PERSIST_FREE_GB / AIV_MIN_LOCAL_FREE_GB  Defaults 45 / 25
   AIDETECT_DEVICE   Default cuda:0
@@ -222,6 +225,7 @@ export PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_INPUT=1
 export PIP_CACHE_DIR="${runtime_root}/cache/pip"
 export HF_HOME="${runtime_root}/cache/huggingface"
 export HF_HUB_DISABLE_SYMLINKS_WARNING=1
+export HF_HUB_DISABLE_IMPLICIT_TOKEN=1
 export UV_CACHE_DIR="${runtime_root}/cache/uv"
 export UV_PYTHON_INSTALL_DIR="${runtime_root}/python"
 export DEFAKER_VENV="${runtime_root}/venvs/defakerone2"
@@ -273,6 +277,52 @@ if [[ "${defaker_config}" != /* ]]; then defaker_config="${local_project}/${defa
 if [[ ! -f "${defaker_config}" ]]; then
   printf 'Defaker configuration is missing: %s\n' "${defaker_config}" >&2; exit 2
 fi
+model_hf_endpoint="${AIV_HF_MODEL_ENDPOINT:-${AIV_HF_ENDPOINT:-https://huggingface.co}}"
+data_hf_endpoint="${AIV_HF_DATA_ENDPOINT:-${AIV_HF_ENDPOINT:-https://huggingface.co}}"
+if [[ "${AIV_PROBE_DOWNLOAD_SOURCES:-0}" == 1 ]]; then
+  probe_code=0
+  run_step probe_download_sources "${bootstrap_python}" scripts/probe_download_sources.py \
+    --groups pypi hf hf_model --include-hf-mirror \
+    --output "${run_root}/download-probe.json" || probe_code=$?
+  if [[ "${probe_code}" -ne 0 ]]; then
+    printf 'At least one required download group has no eligible source; inspect download-probe.json before retrying.\n' >&2
+    exit "${probe_code}"
+  fi
+  mapfile -t selected_channels < <("${bootstrap_python}" - "${run_root}/download-probe.json" <<'PY'
+import json, runpy, sys
+definitions = runpy.run_path('scripts/probe_download_sources.py')
+sources = {item['id']: item for item in definitions['SOURCES']}
+report = json.load(open(sys.argv[1]))
+chosen = {}
+for group in ('pypi', 'hf', 'hf_model'):
+    winner = report['selected'].get(group)
+    if not winner or winner['source_id'] not in sources:
+        raise SystemExit('Missing reviewed source for ' + group)
+    source = sources[winner['source_id']]
+    if source['group'] != group or winner['download_url'] != source['url']:
+        raise SystemExit('Source identity disagrees with reviewed configuration')
+    if not any(row['source_id'] == source['id'] and row['success'] for row in report['results']):
+        raise SystemExit('Selected source did not finish the bounded sample')
+    chosen[group] = source
+print(chosen['pypi']['index_url'])
+print(chosen['pypi']['url'])
+print(chosen['hf_model']['endpoint'])
+print(chosen['hf']['endpoint'])
+PY
+)
+  if ((${#selected_channels[@]} != 4)); then
+    printf '%s\n' 'Download source selection could not be validated.' >&2; exit 2
+  fi
+  export PIP_INDEX_URL="${selected_channels[0]}" PIP_EXTRA_INDEX_URL=""
+  export AIV_UV_WHEEL_URL="${selected_channels[1]}"
+  model_hf_endpoint="${selected_channels[2]}"
+  data_hf_endpoint="${selected_channels[3]}"
+  printf 'Selected package index: %s\nModel endpoint: %s\nDataset endpoint: %s\n' \
+    "${PIP_INDEX_URL}" "${model_hf_endpoint}" "${data_hf_endpoint}"
+  if [[ "${AIV_PROBE_ONLY:-0}" == 1 ]]; then
+    stage="finished_download_probe"; exit 0
+  fi
+fi
 
 # Prefer an existing supported interpreter. Only if needed, install a managed
 # interpreter into local runtime; never replace /usr/bin/python or system libs.
@@ -280,7 +330,7 @@ stage="select_python"
 write_status running ""
 "${bootstrap_python}" - "${runtime_root}" "${run_root}/python-discovery.json" \
   "${AIV_PYTHON:-}" "${bootstrap_python}" <<'PY'
-import glob, json, shutil, subprocess, sys, tempfile
+import glob, json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 runtime, output, explicit, bootstrap = sys.argv[1:]
 roots = ["/opt/conda", "/opt/miniconda3", "/opt/miniconda", "/opt/anaconda3",
@@ -292,7 +342,17 @@ if not explicit:
         candidates.append(root + "/bin/python")
         candidates.extend(sorted(glob.glob(root + "/envs/*/bin/python")))
     candidates.extend(sorted(glob.glob("/root/.conda/envs/*/bin/python")))
-probe = "import importlib.util,json,sys; print(json.dumps({'version':list(sys.version_info[:3]),'venv':importlib.util.find_spec('venv') is not None,'ensurepip':importlib.util.find_spec('ensurepip') is not None,'base_pip':importlib.util.find_spec('pip') is not None}))"
+probe = """import importlib.util, importlib.metadata, json, sys
+def version(name):
+    try: return importlib.metadata.version(name)
+    except importlib.metadata.PackageNotFoundError: return None
+print(json.dumps({'version':list(sys.version_info[:3]),
+    'venv':importlib.util.find_spec('venv') is not None,
+    'ensurepip':importlib.util.find_spec('ensurepip') is not None,
+    'base_pip':importlib.util.find_spec('pip') is not None,
+    'torch':version('torch'), 'torchvision':version('torchvision')}))
+"""
+reuse_requested = os.environ.get('AIV_REUSE_IMAGE_TORCH') == '1'
 report = {"selected": None, "candidates": []}
 seen = set()
 for name in candidates:
@@ -310,6 +370,9 @@ for name in candidates:
             row["reason"] = "Python version is outside 3.11-3.13"
         elif not row["venv"] or not row["ensurepip"]:
             row["reason"] = "venv or ensurepip is unavailable"
+        elif reuse_requested and (not (row.get('torch') or '').startswith('2.6.')
+                                  or not (row.get('torchvision') or '').startswith('0.21.')):
+            row["reason"] = "Requested image reuse requires preinstalled Torch 2.6.x and torchvision 0.21.x"
         else:
             # Test exactly what setup scripts need, including a usable venv pip.
             # These temporary files remain on local storage and need no network.
@@ -335,6 +398,10 @@ if explicit and not report["selected"]:
 PY
 model_python="$("${bootstrap_python}" -c 'import json,sys; print(json.load(open(sys.argv[1]))["selected"] or "")' "${run_root}/python-discovery.json")"
 if [[ -z "${model_python}" ]]; then
+  if [[ "${AIV_REUSE_IMAGE_TORCH:-0}" == 1 ]]; then
+    printf '%s\n' 'No existing interpreter has the requested reusable Torch stack; inspect python-discovery.json and choose a compatible image.' >&2
+    exit 2
+  fi
   if [[ "${AIV_MANAGED_PYTHON:-1}" != 1 ]]; then
     printf '%s\n' 'Python 3.11-3.13 is required; set AIV_PYTHON or allow local managed Python.' >&2; exit 2
   fi
@@ -346,7 +413,13 @@ from pathlib import Path
 if platform.system() != "Linux" or platform.machine() not in ("x86_64", "AMD64"):
     raise SystemExit("Pinned uv bootstrap requires Linux x86_64; specify an existing AIV_PYTHON on other architectures")
 root = Path(sys.argv[1]); root.mkdir(parents=True, exist_ok=True)
-url = "https://files.pythonhosted.org/packages/fa/8a/235e90024d54aa62a5a4f0afe05ae2be3d039ecb90e3cc0048e50bb14b8d/uv-0.9.4-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+relative = 'packages/fa/8a/235e90024d54aa62a5a4f0afe05ae2be3d039ecb90e3cc0048e50bb14b8d/uv-0.9.4-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl'
+official_url = 'https://files.pythonhosted.org/' + relative
+allowed_urls = {official_url, 'https://pypi.tuna.tsinghua.edu.cn/' + relative,
+                'https://mirrors.ustc.edu.cn/pypi/' + relative}
+url = os.environ.get('AIV_UV_WHEEL_URL') or official_url
+if url not in allowed_urls:
+    raise SystemExit('The uv wheel URL is not a reviewed source of the pinned artifact')
 expected = "d89f88df09d571f6d06228b32a6a71100905eb64343247317d363bcd774ee870"
 wheel = root / "uv-0.9.4.whl"
 def verified(path):
@@ -399,7 +472,25 @@ if not devices:
 print(min(int(device["driver_version"].split(".")[0]) for device in devices))
 PY
 )"
-if ((driver_major < 570)); then
+if [[ "${AIV_REUSE_IMAGE_TORCH:-0}" == 1 ]]; then
+  mapfile -t image_torch < <("${model_python}" - <<'PY'
+import torch, torchvision
+assert torch.cuda.is_available(), 'Preinstalled Torch cannot access the GPU'
+assert torch.cuda.is_bf16_supported(), 'Preinstalled Torch cannot use BF16'
+print(torch.__version__)
+print(torchvision.__version__)
+print(torch.version.cuda)
+PY
+)
+  if ((${#image_torch[@]} != 3)); then
+    printf '%s\n' 'Unable to inspect the requested preinstalled Torch runtime.' >&2; exit 2
+  fi
+  torch_profile="preinstalled_image_torch"
+  default_torch="${image_torch[0]}"; default_torchvision="${image_torch[1]}"
+  # Retained only as metadata/fallback configuration; the explicit reuse branch
+  # in each setup script must skip downloading Torch and torchvision.
+  default_torch_index="https://download.pytorch.org/whl/cu${image_torch[2]//./}"
+elif ((driver_major < 570)); then
   torch_profile="cuda118_driver_compatibility"
   default_torch="2.6.0"; default_torchvision="0.21.0"
   default_torch_index="https://download.pytorch.org/whl/cu118"
@@ -426,6 +517,7 @@ def clean_index(value):
         host += ":" + str(parsed.port)
     return urlunsplit((parsed.scheme, host, parsed.path, "", ""))
 profile = {"profile": sys.argv[2], "minimum_driver_major": int(sys.argv[3]),
+           "reuse_image_torch": os.environ.get('AIV_REUSE_IMAGE_TORCH') == '1',
            "validation": "official package and interface compatibility checked; target GPU forward pass remains to be verified"}
 for model, prefix in (("defakerone2", "DEFAKER"), ("native_scale", "NATIVE_SCALE")):
     profile[model] = {"torch": os.environ[prefix + "_TORCH_VERSION"],
@@ -449,13 +541,17 @@ torch.cuda.synchronize()
 print({"gpu": torch.cuda.get_device_name(0), "probe": probe.item(), "torch": torch.__version__}, flush=True)
 PY
 
+defaker_download_args=(--dest "${models_root}/defakerone2" --hf-endpoint "${model_hf_endpoint}")
+if [[ -f configs/defakerone2-preview.catalog.json ]]; then
+  defaker_download_args+=(--catalog-file configs/defakerone2-preview.catalog.json)
+fi
 run_step download_defakerone2 retry_download "${DEFAKER_VENV}/bin/python" scripts/fetch_defaker_weights.py \
-  --dest "${models_root}/defakerone2"
+  "${defaker_download_args[@]}"
 run_step download_native_scale retry_download "${NATIVE_SCALE_VENV}/bin/python" scripts/fetch_cv_weights.py \
   --variant 720p --output-dir "${models_root}/native_scale" \
-  --base-output-dir "${models_root}/Qwen2.5-VL-3B-Instruct"
+  --base-output-dir "${models_root}/Qwen2.5-VL-3B-Instruct" --hf-endpoint "${model_hf_endpoint}"
 run_step prepare_datasets retry_download "${model_python}" scripts/prepare_datasets.py \
-  --root "${data_root}" --mode "${data_mode}"
+  --root "${data_root}" --mode "${data_mode}" --hf-endpoint "${data_hf_endpoint}"
 
 stage="baseline_and_report"
 write_status running ""

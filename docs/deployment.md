@@ -38,7 +38,7 @@ python3 scripts/preflight.py \
 
 预检记录 Python、系统、GPU 名称/显存/驱动/算力版本、磁盘空间和文件系统、FFmpeg/ffprobe、已安装包。它不会下载模型。`--min-free-gib 30` 可以增加空间门槛；该值检查每个目录所在磁盘，不能代替平台的网盘配额信息。缺少 FFmpeg 时记录不可用；Defaker 使用 PyAV 解码，但后续数据检查或 CV 管线可能需要 FFmpeg。
 
-已选择的实例信息是 A40 48GB、驱动 580；**仍需以这次任务生成的预检文件确认实际实例**。基础镜像 Python 3.11 可用于此部署。Torch wheel 自带 CUDA 运行库，基础镜像的 CUDA toolkit 版本不必与之完全相同；最后以安装后 CUDA 小矩阵运算和模型前向结果确认可用性。
+实际选择与运行状态以 `STATUS.md` 和本次预检文件为准。优先选预装 Python 3.11 的兼容镜像，避免为了引导 Python 增加海外下载。Torch wheel 自带 CUDA 运行库，基础镜像的 CUDA toolkit 版本不必与之完全相同；最后以安装后 CUDA 小矩阵运算和模型前向结果确认可用性。
 
 ## 第二阶段：安装独立环境
 
@@ -111,13 +111,16 @@ DEFAKER_VENV=/root/ai-video-runtime/venvs/defakerone2 \
 
 ```bash
 #!/bin/bash
+export AIV_SUBMISSION_ID=UNIQUE_SUBMISSION_ID
 bash /mnt/EXPERIMENT/launch_bundle.sh \
   /mnt/EXPERIMENT/ai_video_detection_lab.zip \
   VERIFIED_BUNDLE_SHA256 \
   /mnt/EXPERIMENT
 ```
 
-替换路径与已计算的 SHA256。启动器先检查上传包的完整性，再解压到专用 `project` 目录，运行 `cloud_job.sh`。默认准备两套完整混合数据和 10 条 FilmBench，整次任务上限为四小时。日志在实验目录的 `bootstrap.log` 和 `artifacts/runs/<run_id>/job.log`；详细状态在对应 `status.json`。矩池云普通容器的入口进程退出后会释放实例，因此批处理完成后不会留下空闲的交互服务。
+替换路径、SHA256 与本次提交唯一的 `AIV_SUBMISSION_ID`。启动器先在 `submissions/<id>.json` 原子登记本次提交，再检查上传包、解压并运行 `cloud_job.sh`。平台即使重启同一入口，相同提交 ID 也不会重复执行下载或实验；修复后主动重新运行时使用新 ID。不要把返回 0 的“跳过重复提交”当成实验成功，要读该 ID 对应的原始结果。
+
+默认准备两套完整混合数据和 10 条 FilmBench，每次实际执行上限四小时。日志在 `bootstrap.log` 和 `artifacts/runs/<run_id>/job.log`；详细状态在对应 `status.json`，启动器结果在 `bootstrap-result.json` 和提交收据中。已观察到平台会多次重启退出的入口，仅写 `exit 0` 不能防止重复执行；应使用上述持久提交记录，并在平台确认实例最终释放。
 
 已观察到的当前存储套餐有效期为 2027-01-08，自动续费关闭。到期前应备份需要长期保存的结果或手动续期；重跑前先确认目录仍可用。
 
