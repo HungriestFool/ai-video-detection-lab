@@ -1,6 +1,6 @@
 # 接手说明
 
-先读 [STATUS.md](STATUS.md)，再核对云端现有日志。这份交接用于继续执行当前实验；代码已准备好不等于模型已部署成功。
+先读 `main` 分支最新的 [STATUS.md](STATUS.md)，再核对云端现有日志，不要只读取初始提交。这份交接用于继续执行当前实验；代码已准备好不等于模型已部署成功。
 
 最新已知失败：A30 的 v3 任务已执行 Conda 探测，现有 Python 3.8/3.9 不满足版本要求，随后从官方源下载 uv 多次 read timeout。模型环境未安装，**0 条预测**；A30 已确认释放，本次运行 15 分钟，当前没有其他本任务 GPU 运行。平台曾重复启动，不能依赖外层 `exit 0` 防止重跑。
 
@@ -19,9 +19,9 @@
 1. 本次 A30 已确认释放，当前没有其他本任务 GPU。接手先复核平台实时状态并读取 `bootstrap.log`、最新 `artifacts/runs/<jobid>/status.json`，避免沿用旧实例信息或与随后新建的任务重复执行。
 2. 对照 `job.log`、`events.jsonl`、`source-manifest.json` 判断实际阶段和代码版本。`bootstrap-result.json` 可能是前一轮残留，必须将 `ended_at_utc` 与最新启动时间、run/status 对齐。平台表面的正常退出、或旧结果文件中的完成状态，都不能证明最新实验成功。
 3. 确认 `artifacts/models` 与 `artifacts/data` 中已有文件及下载收据，保留 `.part` 等断点续传信息。先利用已完成下载，不清空目录重来。
-4. 私有仓库 [HungriestFool/ai-video-detection-lab](https://github.com/HungriestFool/ai-video-detection-lab) 已创建，完整代码首次同步正在进行。核验远端文件、提交和分支，继续在此仓库同步进度；不再新建重复仓库。
+4. 私有仓库 [HungriestFool/ai-video-detection-lab](https://github.com/HungriestFool/ai-video-detection-lab) 已完成首次完整同步与关键文件回读核验。继续在此仓库同步进度，接手以最新 `main` 的状态为准；不再新建重复仓库。
 
-GitHub 登录与建仓阻塞已解除。`main` 初始提交 `603c0dbb9ec3218a9d1c714f918a93183eeb0c2e` 只有 README；后续完整代码同步完成后记录新的提交，不要将初始提交视为可复现实验的完整版本。
+GitHub 首次完整同步已验证：31 个文件已推送到 `main`，提交为 [`5bc8a3bd6e677e5c5001db42b3485fa9b710c4af`](https://github.com/HungriestFool/ai-video-detection-lab/commit/5bc8a3bd6e677e5c5001db42b3485fa9b710c4af)。已用远端 `fetch_file` 核验 `STATUS.md`、`HANDOFF.md`、`scripts/cloud_job.sh` 和 Native-Scale 适配器与当时本地逐字一致。更早的 `603c0dbb9ec3218a9d1c714f918a93183eeb0c2e` 只有 README，不能代表完整项目。后续进展继续提交，接手应查看最新状态而不是停在任一历史快照。
 
 ## 模型与实验口径
 
@@ -123,6 +123,6 @@ python3 scripts/evaluate.py \
 
 ## GitHub 同步与完成交接
 
-继续向已创建的私有仓库推送自有代码、配置、README、GOAL、PLAN、STATUS 和本文件，首先核验本次完整项目首次同步是否完成。`.gitignore` 排除模型、数据、上游源码、环境、原始日志与凭据；提交前检查暂存内容。不要把运行目录整包推到 GitHub。
+首次完整项目同步已完成并核验。继续向同一私有仓库推送后续自有代码、配置、README、GOAL、PLAN、STATUS 和本文件。当前没有本任务 GPU 实例；下载测速脚本在准备中，测速尚未执行。`.gitignore` 排除模型、数据、上游源码、环境、原始日志与凭据；提交前检查暂存内容。不要把运行目录整包推到 GitHub。
 
 每次取得新证据后更新 `STATUS.md`：记录当前阶段、真实退出码、有效/预期预测数、失败原因、代码提交、运行配置与部署包 hash。成功运行后可提交脱敏的汇总报告和复现说明，保留原始预测/下载收据在持久目录。用户希望其他 AI 能接手，因此遇到阻塞也要及时记录实际状态，不能以计划替代完成记录。
