@@ -1,0 +1,15 @@
+{
+  "catalog_sha256": "e2b1dd25e4e427cc57e0e70840db96ffdd0d9ee62fa7ec90dd541758459540af",
+  "elapsed_s": 80.36141705606133,
+  "endpoint": "https://hf-mirror.com",
+  "n_deferred_primary": 0,
+  "n_errors": 0,
+  "n_expected": 100,
+  "n_verified": 6,
+  "started_at_utc": "2026-12-09T13:18:41.940281+00:00",
+  "state": "staging",
+  "successful_network_bytes": 100210058,
+  "updated_at_utc": "2026-12-09T13:20:02.301682+00:00",
+  "verified_video_bytes": 100210058,
+  "workers": 12
+}

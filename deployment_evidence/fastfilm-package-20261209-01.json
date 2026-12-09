@@ -1,0 +1,46 @@
+{
+  "package": "fastfilm-20261209-01.zip",
+  "size_bytes": 60922,
+  "sha256": "4f07b98b63bd79d35a5d9d28aa54c1e1f55172440c2a42cc700529b27d4ab387",
+  "files": [
+    {
+      "path": "scripts/stage_filmbench_fast.py",
+      "sha256": "995284b1b784bca3ce8371e8bc15639cf4ab31605ce10751058b4ac8abc00f2c",
+      "size_bytes": 13951
+    },
+    {
+      "path": "scripts/stage_selected_data_fast.py",
+      "sha256": "0e3b7c6b0b7e7b7a78a744fbac5e8dfdd19da238fcdc7d38ed07a25951f3d423",
+      "size_bytes": 11593
+    },
+    {
+      "path": "scripts/prepare_expanded300.py",
+      "sha256": "1c83124d7cd80502d96b019d7fd0322545a6ea6852349a305cbea65094cc6d1f",
+      "size_bytes": 23727
+    },
+    {
+      "path": "scripts/prepare_datasets.py",
+      "sha256": "7759f438700b749aeb5b124424b83f4f399fe3a3b172e59d19f5632b59828241",
+      "size_bytes": 33073
+    },
+    {
+      "path": "configs/expanded300.catalog.json",
+      "sha256": "e2b1dd25e4e427cc57e0e70840db96ffdd0d9ee62fa7ec90dd541758459540af",
+      "size_bytes": 290438
+    }
+  ],
+  "launcher_sha256": "969f56900c63f9d8e21026f3bfc5c2b6f7eb63f8b08beb8cb0ca37bd147cc307",
+  "workers": 12,
+  "max_seconds": 900,
+  "outer_timeout_seconds": 960,
+  "source_only": true,
+  "live_gpu_unchanged": true,
+  "instance_id": "wLge4J",
+  "region": 1,
+  "vcpus": 4,
+  "ram_gb": 16,
+  "ssd_gb": 40,
+  "hourly_cny": 0.4,
+  "merchant_creation_confirmed": true,
+  "task_execution_confirmed": true
+}

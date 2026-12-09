@@ -1,0 +1,34 @@
+{
+  "note": "Same fixed four-MiB prefix; short-sample speed is not a guarantee of sustained whole-file throughput.",
+  "routes": [
+    {
+      "bytes_per_second": null,
+      "bytes_received": 0,
+      "cache_bypass": "always HTTP; local video files are not consulted",
+      "elapsed_s": 12.125314630568027,
+      "endpoint": "https://huggingface.co",
+      "error": "<urlopen error [Errno 99] Cannot assign requested address>",
+      "error_type": "URLError",
+      "requested_bytes": 4194304,
+      "sample_id": "filmbench:e8b0aaf648747a3084ad",
+      "success": false
+    },
+    {
+      "bytes_per_second": null,
+      "bytes_received": 4119199,
+      "cache_bypass": "always HTTP; local video files are not consulted",
+      "elapsed_s": 25.011226703878492,
+      "endpoint": "https://hf-mirror.com",
+      "error": "The read operation timed out",
+      "error_type": "TimeoutError",
+      "final_host": "cas-bridge.xethub.hf.co",
+      "http_status": 206,
+      "range_honored": true,
+      "requested_bytes": 4194304,
+      "sample_id": "filmbench:e8b0aaf648747a3084ad",
+      "success": false,
+      "time_to_first_byte_s": 6.938444715924561
+    }
+  ],
+  "selected_endpoint": "https://hf-mirror.com"
+}
