@@ -18,6 +18,8 @@
 
 资源最后确认：`w0GMk4` UI 运行中；旧 `wnmgWA` 已释放且保留 24 小时临时快照，`Zrm7EN`、`wLge4J`、`PYbkNV` 均已释放。未向当前 GPU 发送停止命令；其现时状态未知。应在实际任务终止、所需结果已持久化后核验清理。
 
+**2026-12-10 浏览器连接检查补充：** 用户追问使用内置浏览器后，读取到会话因闲置重置，Chrome 返回 0 个标签页及 `Target.attachToTarget: No target with given id found`。随后请求通过普通 HTTPS 新开矩池云实例列表，被自动审批以可能绕过此前安全拒绝为由拦截；页面未打开，没有新云端状态。不得换接口绕过；普通 HTTPS 重开需要进一步明确审批，详见 `deployment_evidence/browser-access-retry-20261210.json`。
+
 ## 历史 r1–r3 恢复记录与当前 r4 包
 
 r3 的已确认失败保持不变：14:07:32 UTC、3.14 秒、failed/select_python；Torch 2.6.0+cu124 导入成功，torchvision_import 随后仍报 setuptools/distutils AssertionError。移除 pip 导入仅处理已知触发因素，不能声称唯一根因已经解决，也未证明硬件故障。

@@ -6,6 +6,8 @@ r4 包、入口与恢复启动均已确认，执行证据在 `deployment_evidenc
 
 当前部署包为 `expanded-resume-r4-source.zip`，241,557 字节、55 文件；身份见 `deployment_evidence/resume-r4-package.json`。当前应读 `resume-bootstrap-r4/` 与 `expanded-20261209-ms-03-r4/`，r1–r3 目录仅用于历史故障诊断。
 
+**2026-12-10 浏览器连接检查补充：** 用户追问使用内置浏览器后，读取到会话因闲置重置，Chrome 返回 0 个标签页及 `Target.attachToTarget: No target with given id found`。随后请求通过普通 HTTPS 新开矩池云实例列表，被自动审批以可能绕过此前安全拒绝为由拦截；页面未打开，没有新云端状态。不得换接口绕过；普通 HTTPS 重开需要进一步明确审批，详见 `deployment_evidence/browser-access-retry-20261210.json`。
+
 ## 本地接续准备更新
 
 在观察入口仍受限、没有新增云端证据的条件下，已修正当前 r4 的交接路径，新增只读状态/结果收集工具，并补强全帧复检的逐窗口审计：从原始 `windows.jsonl` 重建窗口计划、帧覆盖与最高分，缺失或错误窗口不计为完整复检。相关本地回归通过；这些是接续代码改进，不是新增 GPU 预测。详见 [状态读取指南](reports/resume-observation-guide.md)。已部署的 r4 源码包未改动。
