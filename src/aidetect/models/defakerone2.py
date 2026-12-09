@@ -16,10 +16,11 @@ from pathlib import Path
 import random
 import sys
 import time
+import traceback
 from typing import Any
 
 
-ADAPTER_VERSION = "defakerone2-video-only-v1"
+ADAPTER_VERSION = "defakerone2-video-only-v2"
 SCORE_METHOD = "full_vocab_exact_label_variants_v1"
 PROMPT = "Is this video real or fake? Answer only Real or Fake"
 DEFAULT_REVISION = "00111bb17f534a42fa66ccd07bb82390a0019174"
@@ -287,31 +288,53 @@ class DefakerOne2:
 
     def predict(self, path: Path) -> dict[str, Any]:
         torch, settings = self.torch, self.settings
+        self.failure_context = {"stage": "validate_input"}
         if not path.is_file():
             raise FileNotFoundError(str(path))
+        self.failure_context["stage"] = "device_preparation"
         if self.device.type == "cuda":
             torch.cuda.synchronize(self.device)
             torch.cuda.reset_peak_memory_stats(self.device)
         start = time.perf_counter()
+        self.failure_context["stage"] = "decode_video"
         video, metadata = decode_video(path, settings)
+        self.failure_context.update(stage="chat_template", decoded_video_type=type(video).__name__,
+                                    decoded_video_shape=list(getattr(video, "shape", ())),
+                                    video_metadata_type=type(metadata).__name__)
         messages = [{"role": "user", "content": [
             {"type": "video", "video": str(path)}, {"type": "text", "text": PROMPT}]}]
         text = self.processor.apply_chat_template(messages, tokenize=False,
                                                   add_generation_prompt=True, enable_thinking=False)
+        self.failure_context["stage"] = "processor"
+        # Transformers 5.2 ignores flat return_tensors for a modality when that
+        # modality also has a nested kwargs dictionary. Set it in both branches.
+        # Metadata is supplied to the video processor for timestamps, then the
+        # outer Qwen processor removes it before returning model input tensors.
         inputs = self.processor(
-            text=[text], videos=[video], return_tensors="pt", return_metadata=True,
+            text=[text], videos=[video],
             videos_kwargs={"video_metadata": [metadata], "do_sample_frames": False,
+                           "return_tensors": "pt", "return_metadata": True,
                            "size": {"shortest_edge": settings.min_video_pixels,
                                     "longest_edge": settings.max_video_pixels}},
-            text_kwargs={"add_special_tokens": False})
+            text_kwargs={"add_special_tokens": False, "return_tensors": "pt"})
         inputs.pop("video_metadata", None)
+        self.failure_context.update(stage="processor_tensor_contract",
+                                    processor_output_types={key: type(value).__name__
+                                                            for key, value in inputs.items()})
+        for key in ("input_ids", "pixel_values_videos", "video_grid_thw"):
+            if key not in inputs or not torch.is_tensor(inputs[key]):
+                raise TypeError(f"processor must return {key} as a torch.Tensor; got "
+                                f"{type(inputs.get(key)).__name__}")
         grid = inputs.get("video_grid_thw")
         grid_list = grid.tolist() if grid is not None else None
         input_tokens = int(inputs["input_ids"].shape[-1])
+        self.failure_context["stage"] = "move_inputs_to_device"
         inputs = {key: value.to(self.device) if torch.is_tensor(value) else value
                   for key, value in inputs.items()}
+        self.failure_context["stage"] = "model_forward"
         with torch.inference_mode():
             output = self.model(**inputs, logits_to_keep=1, use_cache=False)
+            self.failure_context["stage"] = "score_labels"
             logits = output.logits[0, -1].float()
             real_values = logits[self.label_ids["real"]].tolist()
             fake_values = logits[self.label_ids["fake"]].tolist()
@@ -424,9 +447,15 @@ def main(argv: list[str] | None = None) -> int:
                 record.update(detector.predict(Path(row["path"])))
             except Exception as error:
                 failed += 1
+                context = getattr(detector, "failure_context", {})
+                print(json.dumps({"event": "prediction_failed", "sample_id": row["sample_id"],
+                                  "context": context}, ensure_ascii=False), file=sys.stderr, flush=True)
+                traceback.print_exc(file=sys.stderr)
                 record.update(score_fake=None, label=None, pred_label=None,
                               latency_s=time.perf_counter() - start,
-                              error={"type": type(error).__name__, "message": str(error)})
+                              error={"type": type(error).__name__, "message": str(error),
+                                     "stage": context.get("stage")},
+                              diagnostics={"failure_context": context})
                 if detector.device.type == "cuda":
                     detector.torch.cuda.empty_cache()
             output.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\n")
@@ -441,5 +470,5 @@ if __name__ == "__main__":
     try:
         raise SystemExit(main())
     except (ValueError, FileNotFoundError, FileExistsError, ImportError) as error:
-        print(f"{type(error).__name__}: {error}", file=sys.stderr)
+        traceback.print_exc(file=sys.stderr)
         raise SystemExit(2)

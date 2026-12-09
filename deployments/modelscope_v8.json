@@ -1,0 +1,147 @@
+{
+  "submission_id": "20261209-ms-03",
+  "source_archive": "ai_video_detection_lab_modelscope_v8.zip",
+  "size_bytes": 116220,
+  "sha256": "434e33488da620f01c227b42fb04d78f10e1b0baa32d75736478964ed9f5f911",
+  "entrypoint": "modelscope_v8_entrypoint.sh",
+  "entrypoint_sha256": "f073ee8b8b6312c1a772f1afbc427c8e0f92daac3ea0f02ab64c7a4526c9dbe7",
+  "prepared_at_utc": "2026-12-09T11:27:28.333312+00:00",
+  "state": "submitted_starting",
+  "files": [
+    {
+      "path": "scripts/cloud_job.sh",
+      "sha256": "fd085756a5ba2e728ec716ec9791350f68d3050cdcafa48022d4ae3ed9d635af"
+    },
+    {
+      "path": "scripts/continue_comparison.sh",
+      "sha256": "59095a1f286116378eb374077d0cbc70609510c6a8bb86fe5aee741acdbe8e95"
+    },
+    {
+      "path": "scripts/diagnose_download_network.py",
+      "sha256": "fe3a58d2e70fe98aad5bc5bb49b01a7d756f5495a3520dbe14ece3950456ba29"
+    },
+    {
+      "path": "scripts/diagnose_transfer_once.py",
+      "sha256": "b6fe75ad1f3236a193fd2fa52f59f915560e40009ec5e5341367251fe829c303"
+    },
+    {
+      "path": "scripts/evaluate.py",
+      "sha256": "c464942abb9e04be25c32ce681f4c9bc6952ff4a5f168369acb0edba0e63e01a"
+    },
+    {
+      "path": "scripts/fetch_cv_weights.py",
+      "sha256": "63da9ad1418128ea8c6dbfdf3ddda8b7fe0930a679a4d81f4d4de0049ec1eff5"
+    },
+    {
+      "path": "scripts/fetch_defaker_modelscope.py",
+      "sha256": "f2b1491d2e07e93bbc3a6ce9e09f76f6a5d230cd9abf600ae90fb3c56160b0fd"
+    },
+    {
+      "path": "scripts/fetch_defaker_weights.py",
+      "sha256": "b5db55dbd47bff9afeb7f2aa61c068cc05bc7044b040bb41dd478aa6bc71f35a"
+    },
+    {
+      "path": "scripts/image_torch_reuse.py",
+      "sha256": "b6a6e16977dc9e9f793066bcf0588567e83aa471ccaa25e37b9b01a5b151162c"
+    },
+    {
+      "path": "scripts/launch_bundle.sh",
+      "sha256": "4186ed13319791adb231bd112834a83de9bfc7f9a7637928e69527c0fc235d71"
+    },
+    {
+      "path": "scripts/launch_network_diagnosis.sh",
+      "sha256": "54585dd71ef2ab5fd7908b41d785161b258f21a04534830fdd7586c2fd39010c"
+    },
+    {
+      "path": "scripts/modelscope_session.py",
+      "sha256": "37f7d8075f8d03dddbb708702fe49302fa7ba1bbbeedfa00689e454ce568e3ea"
+    },
+    {
+      "path": "scripts/preflight.py",
+      "sha256": "5e41e789e783a27a6744f9d97a0e9684a8e402bc81fa2a66f429d9cd1075205e"
+    },
+    {
+      "path": "scripts/prepare_datasets.py",
+      "sha256": "7759f438700b749aeb5b124424b83f4f399fe3a3b172e59d19f5632b59828241"
+    },
+    {
+      "path": "scripts/probe_download_sources.py",
+      "sha256": "5b1d01699983f79c746db648a7704962b1b8ff20f83b9b43142655119f8e3662"
+    },
+    {
+      "path": "scripts/run_baselines.sh",
+      "sha256": "f8f5e172b059f8a8077b98dc4f65700f1f2fc282a7c8394160bd2b2a18d8b66b"
+    },
+    {
+      "path": "scripts/run_modelscope_baseline.sh",
+      "sha256": "6a37975422ee4ef2508097dbfc0a48aca07b802875ba90de1a1c3d3f04b82227"
+    },
+    {
+      "path": "scripts/setup_defakerone2.sh",
+      "sha256": "9cee63080dfe38435e9d9496f6a63eee6e61c0fdad1f8575043443e2a637f26b"
+    },
+    {
+      "path": "scripts/setup_native_scale.sh",
+      "sha256": "bbd7cb8cc91e1018e2011d63f08bdf211f0a88d6cfef0e27c860767f6ceb6d83"
+    },
+    {
+      "path": "scripts/stage_data_for_comparison.py",
+      "sha256": "16b544a5d4d351c16f66879f9d6ddbd235c61df6c5288f9fbfaa5153ab0cf387"
+    },
+    {
+      "path": "scripts/stage_genbuster_smoke.py",
+      "sha256": "f6f1665f5618483d364bef2613fe3fa067c73d930e25e1a38f10556165fb00aa"
+    },
+    {
+      "path": "scripts/stage_smoke30.py",
+      "sha256": "e4ffd6ae0e8f8081547cd4577b39c9c61f3df802467fb482357a9c2e3fb5d7cb"
+    },
+    {
+      "path": "src/aidetect/__init__.py",
+      "sha256": "841305a240e495e746d5b8958fb9622fbb1083298981f76d6ff499aeba6a00e2"
+    },
+    {
+      "path": "src/aidetect/models/__init__.py",
+      "sha256": "b3eb42988274629e2a708a2ce10f833db5ce12602cb7fb38e3d25d95f510b084"
+    },
+    {
+      "path": "src/aidetect/models/defakerone2.py",
+      "sha256": "3514e9cda747eb44daecd34b64e8bf954ed14ebd6211d720362e2f0ee6483897"
+    },
+    {
+      "path": "src/aidetect/models/native_scale.py",
+      "sha256": "413b2ebc28339942633f4352336327c3072775a0b5371334fa308063aca1a958"
+    },
+    {
+      "path": "configs/datasets.yaml",
+      "sha256": "d9d460b2800a5793c0a694de8249a5aa49ca749b2e5cfda1cabe8cf993c8ae82"
+    },
+    {
+      "path": "configs/defakerone2-preview.catalog.json",
+      "sha256": "a6081c80f25192be9ebb83e68c3e2783bf04ade756dd4da53295b8aa468c3fff"
+    },
+    {
+      "path": "configs/filmbench-smoke10.catalog.json",
+      "sha256": "ed61b75b03167f7743c40379377b0aaac376e62d5cd4a2aab17b8b144c4163f4"
+    },
+    {
+      "path": "configs/models/defakerone2.yaml",
+      "sha256": "f82795e0a23b042afc5d9ca857bc20c33fe891b5c4b30043cd492f39ddc87389"
+    },
+    {
+      "path": "configs/models/defakerone2_16gb.yaml",
+      "sha256": "ddeefd09900233fe80bb5fc23d42a954b32769334d47b57adfcb83ba53a1b7af"
+    },
+    {
+      "path": "configs/models/native_scale.yaml",
+      "sha256": "d74ddc54392c9e6856da31aacb8b9225f709c1ad6600a75d9b57c37d3d52d110"
+    }
+  ],
+  "instance_id": "Zrm7EN",
+  "observed_at_utc": "2026-12-09T11:32:15.746557+00:00",
+  "gpu": "RTX A4000 16GB",
+  "region": "1",
+  "driver": 580,
+  "image": "Pytorch 2.6.0_cuda_12.4",
+  "hourly_cny": 1.35
+}

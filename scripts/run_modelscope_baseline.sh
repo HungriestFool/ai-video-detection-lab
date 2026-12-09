@@ -14,7 +14,7 @@ if [[ "${project_storage}" == --help || "${project_storage}" == -h ]]; then
   cat <<'USAGE'
 Usage: AIV_MS_SUBMISSION_ID=20261209-01 bash scripts/run_modelscope_baseline.sh /mnt/AI_Video_Lab_20261209
 
-Independent normal batch entrypoint; configure provider release-on-exit separately.
+Independent normal batch entrypoint; release the instance explicitly after reviewing outputs.
 Reusing a submission ID skips duplicate execution, including provider restarts.
 The script does not use the old .cloud_job.lock or active HF weight directory.
 
@@ -24,7 +24,8 @@ AIV_MS_PYTHON / AIV_MS_RUNTIME_ROOT / AIV_MS_TIMEOUT_SECONDS override these path
 First run GenBuster10. If all30 is staged, run it too; otherwise try staging uploaded
 bundles once, then finish without waiting if unavailable. Preserve results under
 PROJECT/modelscope-baseline-SUBMISSION and verified weights under
-PROJECT/artifacts/models-ms/SUBMISSION/defakerone2 after successful first10.
+PROJECT/artifacts/models-ms/SUBMISSION/defakerone2 immediately after verification,
+before inference. Prefer a fully verified persistent copy over a new download.
 USAGE
   exit 0
 fi
@@ -83,7 +84,7 @@ value = {'submission_id': submission, 'state': state, 'stage': stage,
          'local_model_directory': local, 'persistent_model_directory': saved,
          'first10_report': str(root / 'first10/evaluation/report.md'),
          'all30_report': str(root / 'all30/evaluation/report.md'),
-         'release_policy': 'provider-configured release on script exit'}
+         'release_policy': 'explicit instance release required after outputs are reviewed'}
 temporary = root / 'status.json.tmp'
 temporary.write_text(json.dumps(value, indent=2) + '\n')
 temporary.replace(root / 'status.json')
@@ -171,12 +172,70 @@ stage="setup_defakerone2"
 write_status running ""
 bash scripts/setup_defakerone2.sh
 
-stage="download_modelscope_weight"
+stage="reuse_persistent_weight"
 write_status running ""
-"${image_python}" scripts/fetch_defaker_modelscope.py \
-  --source-dir "${source_weights}" --dest "${local_weights}" \
-  --catalog-file configs/defakerone2-preview.catalog.json \
-  --receipt "${run_root}/weight-receipt.json" --progress-log "${run_root}/weight-progress.jsonl"
+reuse_code=0
+"${image_python}" - "${project_storage}/artifacts/models-ms" "${local_weights}" "${run_root}" <<'PY' || reuse_code=$?
+import json, sys
+from pathlib import Path
+sys.path.insert(0, 'scripts')
+from fetch_defaker_weights import atomic_json, load_catalog_file, verify_files
+from fetch_defaker_modelscope import Progress, publish_verified
+
+saved_root, destination, run = map(Path, sys.argv[1:])
+catalog = load_catalog_file(Path('configs/defakerone2-preview.catalog.json'))
+for source in sorted(saved_root.glob('*/defakerone2'), reverse=True):
+    if source.resolve() != source:
+        continue
+    # Incomplete copies are cheap to reject before reading a multi-GB weight.
+    if any(not (source / row['path']).is_file() or
+           (source / row['path']).stat().st_size != row['size_bytes'] for row in catalog['files']):
+        continue
+    try:
+        verify_files(source, catalog)
+    except (OSError, ValueError, RuntimeError) as error:
+        print(json.dumps({'event': 'persistent_candidate_rejected',
+                          'directory': str(source), 'error_type': type(error).__name__}), flush=True)
+        continue
+    with Progress(run / 'weight-progress.jsonl') as progress:
+        # The same verified-copy helper also checks every copied file before
+        # publishing its final local name. No model download is attempted here.
+        publish_verified(source, destination, catalog, progress)
+    receipt = {'supporting_files_source': str(source),
+               'transfer': {'reused_persistent_copy': True, 'source_directory': str(source),
+                            'network_bytes_received': 0}, 'verified_files': len(catalog['files'])}
+    atomic_json(run / 'weight-reuse.json', receipt)
+    atomic_json(run / 'weight-receipt.json', receipt)
+    print(json.dumps({'event': 'persistent_model_reused', **receipt}), flush=True)
+    raise SystemExit(0)
+print(json.dumps({'event': 'no_complete_verified_persistent_model'}), flush=True)
+raise SystemExit(3)
+PY
+if [[ "${reuse_code}" -eq 3 ]]; then
+  stage="download_modelscope_weight"
+  write_status running ""
+  "${image_python}" scripts/fetch_defaker_modelscope.py \
+    --source-dir "${source_weights}" --dest "${local_weights}" \
+    --catalog-file configs/defakerone2-preview.catalog.json \
+    --receipt "${run_root}/weight-receipt.json" --progress-log "${run_root}/weight-progress.jsonl"
+elif [[ "${reuse_code}" -ne 0 ]]; then
+  exit "${reuse_code}"
+fi
+
+# Preserve the complete verified model before any model-loading or inference
+# error can end this job and release the VM's local SSD.
+stage="publish_verified_weight"
+write_status running ""
+if "${image_python}" scripts/fetch_defaker_modelscope.py \
+  --verify-only --dest "${local_weights}" --catalog-file configs/defakerone2-preview.catalog.json \
+  --receipt "${run_root}/weight-receipt.json" --progress-log "${run_root}/weight-progress.jsonl" \
+  --publish-to "${publish_root}"; then
+  publish_code=0
+else
+  publish_code=$?
+  exit "${publish_code}"
+fi
+write_status running ""
 
 stage="first10_baseline"
 write_status running ""
@@ -220,17 +279,6 @@ else
   printf '%s\n' 'All30 is not ready; preserving the completed first10 without waiting.'
 fi
 
-stage="publish_verified_weight"
-write_status running ""
-if "${image_python}" scripts/fetch_defaker_modelscope.py \
-  --verify-only --dest "${local_weights}" --catalog-file configs/defakerone2-preview.catalog.json \
-  --receipt "${run_root}/weight-receipt.json" --progress-log "${run_root}/weight-progress.jsonl" \
-  --publish-to "${publish_root}"; then
-  publish_code=0
-else
-  publish_code=$?
-  exit "${publish_code}"
-fi
 stage="finished"
 if [[ -n "${all_code}" && "${all_code}" -ne 0 ]]; then exit "${all_code}"; fi
 exit 0
