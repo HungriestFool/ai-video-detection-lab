@@ -7,6 +7,7 @@ import argparse
 from contextlib import contextmanager
 import fcntl
 import http.client
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -16,6 +17,7 @@ import ssl
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from fetch_defaker_weights import (
@@ -39,11 +41,51 @@ class DownloadProtocolError(RuntimeError):
     pass
 
 
-class RejectRedirects(urllib.request.HTTPRedirectHandler):
+class PublicHTTPSRedirects(urllib.request.HTTPRedirectHandler):
+    """Follow normal public HTTPS CDNs without logging signed URLs."""
+
+    max_redirections = 5
+    max_repeats = 2
+
+    def __init__(self, emit):
+        super().__init__()
+        self.emit = emit
+
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        # The checked public API serves this pinned file directly. Do not send
-        # requests to an unreviewed destination or downgrade TLS on a redirect.
-        raise DownloadProtocolError(f"Unexpected HTTP redirect ({code}); destination omitted")
+        hops = getattr(req, "_aidetect_redirect_count", 0)
+        if hops >= self.max_redirections:
+            raise DownloadProtocolError("HTTPS redirect limit reached")
+        try:
+            parsed = urllib.parse.urlsplit(newurl)
+            host = (parsed.hostname or "").lower().rstrip(".")
+            parsed.port  # Reject malformed port syntax without printing the URL.
+        except ValueError:
+            raise DownloadProtocolError("Invalid redirect destination") from None
+        if parsed.scheme != "https" or parsed.username is not None or parsed.password is not None:
+            raise DownloadProtocolError("Redirect must use HTTPS without URL credentials")
+        if not host or "%" in host or host == "localhost" or host.endswith((
+            ".localhost", ".local", ".localdomain", ".internal", ".home.arpa",
+        )):
+            raise DownloadProtocolError("Redirect must target a public hostname")
+        try:
+            address = ipaddress.ip_address(host)
+        except ValueError:
+            # Reject single-label/legacy numeric addresses; allow normal public
+            # CDN hostnames returned by the official API without a brittle list.
+            if "." not in host or re.fullmatch(r"[0-9.]+", host):
+                raise DownloadProtocolError("Redirect must target a public hostname") from None
+        else:
+            if not address.is_global or address.is_multicast:
+                raise DownloadProtocolError("Redirect to a non-public IP literal is not allowed")
+        redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if redirected is not None:
+            redirected._aidetect_redirect_count = hops + 1
+            for name in ("Authorization", "Proxy-Authorization", "Cookie", "Host"):
+                redirected.remove_header(name)
+            self.emit("http_redirect", http_status=code,
+                      source_hostname=urllib.parse.urlsplit(req.full_url).hostname,
+                      destination_hostname=host)
+        return redirected
 
 
 class Progress:
@@ -152,7 +194,7 @@ def download_weight(destination: Path, progress: Progress, *, timeout: float = 6
     progress.emit("download_started", expected_size_bytes=expected_size, resumed_from_bytes=resumed_from,
                   provider="modelscope", repo_id=MS_REPO, revision=MS_REVISION)
     opener = opener or urllib.request.build_opener(
-        urllib.request.HTTPSHandler(context=ssl.create_default_context()), RejectRedirects()
+        urllib.request.HTTPSHandler(context=ssl.create_default_context()), PublicHTTPSRedirects(progress.emit)
     )
     failures = 0
     while part.stat().st_size < expected_size:
@@ -253,14 +295,14 @@ def main(argv=None) -> int:
     parser.add_argument("--timeout", type=float, default=60)
     parser.add_argument("--attempts", type=int, default=4)
     parser.add_argument("--verify-only", action="store_true", help="no network or source copying")
-    parser.add_argument("--publish-to", type=Path, help="independent persistent copy; use after successful inference")
+    parser.add_argument("--publish-to", type=Path, help="independent persistent copy; preserve verified weights before inference")
     args = parser.parse_args(argv)
     if args.timeout <= 0 or args.attempts < 1:
         parser.error("timeout and attempts must be positive")
     if not args.verify_only and args.source_dir is None:
         parser.error("--source-dir is required for download")
     if args.publish_to is not None and not args.verify_only:
-        parser.error("--publish-to requires --verify-only after inference")
+        parser.error("--publish-to requires --verify-only; inference is not a prerequisite")
     destination = args.dest.expanduser().absolute()
     if destination == Path("/mnt") or Path("/mnt") in destination.parents or destination.resolve() != destination:
         parser.error("--dest must be a plain local SSD path outside /mnt")
