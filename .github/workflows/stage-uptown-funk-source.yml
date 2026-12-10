@@ -1,0 +1,51 @@
+name: Stage creator-posted Uptown Funk source
+on:
+  push:
+    branches: [experiment/sora2-sam-720p]
+    paths: [.github/workflows/stage-uptown-funk-source.yml]
+permissions:
+  contents: read
+jobs:
+  stage-uptown-funk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Download public 720p copy from the creator
+        run: |
+          mkdir source
+          curl --fail --location --silent --show-error --connect-timeout 15 --max-time 100 \
+            'https://video.twimg.com/amplify_video/2107666157977448449/vid/avc1/1280x720/y1s6M25a4asdWjMp.mp4' \
+            --output source/BV1ThpK6dEhU.mp4
+          python3 -m pip install 'av==16.0.1'
+          python3 - <<'PY'
+          import av
+          import hashlib
+          import json
+          from pathlib import Path
+          path = Path("source/BV1ThpK6dEhU.mp4")
+          with av.open(str(path)) as container:
+              video = container.streams.video[0]
+              duration = container.duration / av.time_base
+              width = video.codec_context.width
+              height = video.codec_context.height
+              assert (width, height) == (1280, 720), (width, height)
+              assert abs(duration - 143.01) < 0.5, duration
+          with path.open("rb") as handle:
+              sha = hashlib.file_digest(handle, "sha256").hexdigest()
+          receipt = {
+              "sample_id": "BV1ThpK6dEhU",
+              "bilibili_url": "https://www.bilibili.com/video/BV1ThpK6dEhU/",
+              "creator_release": "https://x.com/garylau_ai/status/2107670481155522952",
+              "duration_s": duration, "width": width, "height": height,
+              "size_bytes": path.stat().st_size, "sha256": sha,
+          }
+          receipt_text = json.dumps(receipt, sort_keys=True)
+          print(receipt_text)
+          Path("source/receipt.json").write_text(receipt_text + "\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uptown-funk-creator-720p
+          path: source/
+          if-no-files-found: error
+          retention-days: 2
