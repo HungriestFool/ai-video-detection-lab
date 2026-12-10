@@ -82,3 +82,17 @@ bash /mnt/AI_Video_Lab_20261209/launch_bili_identity_gpu_resume.sh bili-identity
 ```
 
 本次 [网盘成片目录](https://www.matpool.com/user/matbox?path=%2FAI_Video_Lab_20261209%2Fbili-identity-demo-20261211-r6%2F) 在 `/mnt/AI_Video_Lab_20261209/bili-identity-demo-20261211-r6/`，保留两个 MP4、`*.faces.jsonl`、逐片摘要、`verified-video-summary.txt` 和 `gpu-proof.txt`。对应 `bili-identity-demo-20261211-r6-state/` 保存 `runner.log` 和 `exit-code.txt`。
+
+## 双条叠层演示 r7
+
+[矩池云任务 482263](https://www.matpool.com/user/job-list?task=482263) 已提交并进入运行中。输入使用两支已核验的 720p 作者原片。渲染器按原始输入 SHA256 对齐 r6 CUDA 人脸检测和匹配记录，DefakerOne2 在新租的 RTX 3090 上重新做分段推理。
+
+以完整画面为输入，每个 8 秒窗口按 2 FPS 采样，窗口间隔 2 秒并覆盖片尾。呈现时使用离当前帧最近的窗口中心。红条“伪造率 · 片段”随窗口更新，画面中相同时间戳的两个人脸框共用该值。绿条“匹配度”为各自对参考照的余弦相似度乘以 100。两条分数均未做概率校准。姓名使用独立颜色，分数条也有文字和图标，并在有空间时保持上方姓名、下方双条。
+
+复现需在同一个持久网盘根目录放置 [启动器](../scripts/launch_bili_dual_bars_gpu.sh) 和 [渲染器](../scripts/render_bili_dual_bars_gpu.py)。使用新区内同规格 PyTorch 镜像，指定新的运行 ID。
+
+```bash
+bash /mnt/AI_Video_Lab_20261209/launch_bili_dual_bars_gpu.sh bili-identity-demo-20261211-r8
+```
+
+渲染命令原样复用原片音轨，并核验原片与输出的音频包哈希、解码、相对起点和时长。逐窗口日志、成片摘要和 GPU 证据在 `bili-identity-demo-20261211-r7/`。此处暂待实测输出读回。
