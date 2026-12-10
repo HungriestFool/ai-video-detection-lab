@@ -29,7 +29,15 @@
 - 马斯克参考为 [The Royal Society 头像](https://commons.wikimedia.org/wiki/File:Elon_Musk_Royal_Society_(crop2).jpg)，CC BY-SA 3.0，文件用作特征参考。
 - [模型与参考照片资产包](https://github.com/HungriestFool/ai-video-detection-lab/actions/runs/48563349607) 含固定 YuNet、SFace 权重和两张参考。ZIP SHA256 为 `3a0472da04fd3ba9f986036177f294419f13be11fab40ac0c3614113a70c74a6`。
 - [演示渲染器](../scripts/render_bili_identity_demo_gpu.py) 使用 ONNX Runtime CUDA，记录模型计算节点的实际提供程序，按约 10 Hz 和明显切镜时重新匹配。画面每个框显示对应参考的余弦相似度，顶部显示整段 DefakerOne2 分数。
-- [矩池云启动脚本](../scripts/launch_bili_identity_gpu.sh) 对应一区 PyTorch 2.6.0 镜像。[任务 482257](https://www.matpool.com/user/job-list?task=482257) 已在 A2000 实例 Z9R4Or 上运行。两份源码和完整资产 ZIP 已上传项目网盘。启动脚本会在实例内校验 ZIP SHA256。
+- [矩池云启动脚本](../scripts/launch_bili_identity_gpu.sh) 对应一区 PyTorch 2.6.0 镜像。已确认 A2000 能加载 CUDA 12.4 和 cuDNN 9.1。直接上传的 ZIP 显示预分配大小，但在 GPU 侧未通过完整 SHA256 校验。
+
+| 任务 | 验证结果 | 实例 |
+|---|---|---|
+| [482257](https://www.matpool.com/user/job-list?task=482257) | GPU 启动通过，NAS ZIP 校验失败，未做模型前向 | Z9R4Or 已释放 |
+| [482258](https://www.matpool.com/user/job-list?task=482258) | YuNet 通过校验，SFace 的 GitHub 公开文件传输读取超时 | qK4YBn 已释放 |
+| [482259](https://www.matpool.com/user/job-list?task=482259) | 已投同哈希的 OpenCV 官方 Hugging Face 来源，暂未读回输出 | Z7a47K 已释放 |
+
+[第三轮启动器](../scripts/launch_bili_identity_gpu_verified_assets_r3.sh) 支持从私有网盘中的公共资产分片重组 ZIP，并校验原始文件 SHA256。网盘备用分片队列卡住后已停止。两条人脸演示尚无 GPU 验证及成片。
 
 ```bash
 #!/bin/bash
