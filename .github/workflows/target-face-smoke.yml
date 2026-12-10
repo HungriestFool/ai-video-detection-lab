@@ -58,9 +58,8 @@ jobs:
             --output "$RUNNER_TEMP/astronaut.png"
           ffmpeg -hide_banner -loglevel error -loop 1 -i "$RUNNER_TEMP/astronaut.png" \
             -vf scale=256:256 -r 4 -t 1.25 -c:v libx264 -pix_fmt yuv420p "$RUNNER_TEMP/example.mp4"
-          python scripts/fetch_defaker_modelscope.py --dest "$RUNNER_TEMP/defakerone2" \
-            --catalog-file configs/defakerone2-preview.catalog.json --receipt "$RUNNER_TEMP/weights.json" \
-            --progress-log "$RUNNER_TEMP/weights.log" --timeout 40 --attempts 2
+          python scripts/fetch_defaker_weights.py --dest "$RUNNER_TEMP/defakerone2" \
+            --catalog-file configs/defakerone2-preview.catalog.json --workers 2
       - name: Run and verify a real DefakerOne2 score on the exported demo
         run: |
           python scripts/annotate_target_video.py --device cpu --dtype bfloat16 \
