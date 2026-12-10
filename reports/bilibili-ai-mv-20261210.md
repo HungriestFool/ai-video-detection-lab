@@ -37,15 +37,8 @@
 | [482258](https://www.matpool.com/user/job-list?task=482258) | YuNet 通过校验，SFace 的 GitHub 公开文件传输读取超时 | qK4YBn 已释放 |
 | [482259](https://www.matpool.com/user/job-list?task=482259) | 已读回 A2000 CUDA 通过；Hugging Face 下载 SFace 时返回 Errno 99，未进入推理 | Z7a47K 已释放 |
 
-[第三轮启动器](../scripts/launch_bili_identity_gpu_verified_assets_r3.sh) 支持从私有网盘中的公共资产分片重组 ZIP，并校验原始文件 SHA256。网盘备用分片队列卡住后已停止。两条人脸演示尚无 GPU 验证及成片。
+[第三轮启动器](../scripts/launch_bili_identity_gpu_verified_assets_r3.sh) 支持从私有网盘中的公共资产分片重组 ZIP，并校验原始文件 SHA256。网盘备用分片队列卡住后已停止。该轮结束时未生成成片。
 
-```bash
-#!/bin/bash
-set -e
-bash /mnt/AI_Video_Lab_20261209/launch_bili_identity_gpu_r1.sh
-```
-
-检查 `bili-identity-demo-20261210-r1-state/exit-code.txt`、输出目录中 `gpu-proof.txt`、每段 MP4 与 `verified-video-summary.txt`。预期输出 `Goodnight_Ojosama_Jensen_Musk_720p.mp4` 与 `Uptown_Funk_Jensen_Musk_720p.mp4`。验证出片后检查平台实际释放状态。
 
 [上线前检查](https://github.com/HungriestFool/ai-video-detection-lab/actions/runs/48564922924) 已通过，覆盖 Python 和 Bash 语法以及两条已实测视频的来源证据。编译检查不执行模型前向。
 
@@ -60,6 +53,32 @@ bash /mnt/AI_Video_Lab_20261209/launch_bili_identity_gpu_r1.sh
 | YuNet | `bili-identity-assets-20261210/face_detection_yunet_2023mar.onnx` | GPU 任务校验通过，文件仍可见 |
 | SFace | `bili-identity-assets-20261210/face_recognition_sface_2021dec.onnx` | 已持久化。任务 482260 的日志确认镜像来源校验通过，网盘已观察到最终文件。大小 38,696,353 字节，SHA256 为 `0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79` |
 
-## 2026-12-11 续跑
+## 2026-12-11 双目标演示结果
 
-任务 [482260](https://www.matpool.com/user/job-list?task=482260) 从公开镜像获取 SFace，校验、写入持久网盘，再次校验。运行输出已确认黄仁勋参考照也通过校验。Wikimedia 原图握手超时后，从公开原图页下载马斯克参考照，直接上传 `bili-identity-assets-20261210/musk.jpg`，待新任务核验其完整哈希。任务 [482261](https://www.matpool.com/user/job-list?task=482261) 使用 [可复用启动器](../scripts/launch_bili_identity_gpu_resume.sh) 继续两段独立演示。成片尚待生成和核验。
+北京时间 00:52:11 两段 1280×720、60 FPS 成片完成。渲染器在写出最终文件前检查首尾帧解码、分辨率、帧率和总帧数。两段输出均已从网盘取回，文件大小与 GPU 运行收据一致。结果采用上表中的同作者 X 发布版本。
+
+| 视频 | 成片帧数 / 时长 | 人脸检测帧数 | 黄仁勋命中帧 / 相似度中位数 | 马斯克命中帧 / 相似度中位数 | DefakerOne2 全片分数 | 渲染耗时 |
+|---|---:|---:|---:|---:|---:|---:|
+| [晚安大小姐](https://x.com/garylau_ai/status/2112026052533035156) | 7,109 / 118.48 s | 1,232 | 682 / 0.596 | 734 / 0.625 | 0.8807869099 | 60.55 s |
+| [Uptown Funk](https://x.com/garylau_ai/status/2107670481155522952) | 8,581 / 143.02 s | 1,551 | 225 / 0.496 | 728 / 0.567 | 0.9859336483 | 77.31 s |
+
+命中帧统计针对重新检测的帧，两人的计数可以重叠。相似度为各目标已命中帧的余弦相似度中位数，最小相似度 0.45，两个目标的分数差至少 0.05。顶部显示从既有逐样本预测读取的全片 DefakerOne2 分数，按输入 SHA256 与本次原片对应。上述数值适用于演示，未做概率校准。
+
+| 成片 | 字节 | SHA256 |
+|---|---:|---|
+| `Goodnight_Ojosama_Jensen_Musk_720p.mp4` | 37,045,020 | `54f54fb7be623530c1b6ce09bae1fa8e45bed3cd514043af7d4b48243c2d259e` |
+| `Uptown_Funk_Jensen_Musk_720p.mp4` | 64,146,100 | `027feecf3c6729b9f1dca7237c825e3c62aa42c4356ee74fe8a4bae7514bbd64` |
+
+[任务 482260](https://www.matpool.com/user/job-list?task=482260) 从公开镜像恢复 SFace。Wikimedia 原图握手超时后，通过公开原图页下载并上传马斯克参考。任务 [482261](https://www.matpool.com/user/job-list?task=482261) 核验 YuNet、SFace 与两张参考照片，并保存 `bili-identity-assets-20261210/receipt.json`。该轮使用的镜像源缺少 ONNX Runtime GPU 1.20.1，后续固定为可用的 1.20.2。
+
+[任务 482262](https://www.matpool.com/user/job-list?task=482262) 复用已核验的持久权重和参考图，在 RTX A2000 12GB、Torch 2.6.0+cu124 上完成两段渲染，错误 0 条。两个模型的运行记录均显示实际 CUDA 执行，YuNet 106 个、SFace 56 个分析记录中的计算节点使用 CUDAExecutionProvider。矩池云确认 [实例 wOgk0G 已释放](https://www.matpool.com/user/node-list?keywords=wOgk0G)。
+
+### 复现与证据
+
+在一区 PyTorch 2.6.0 CUDA 12.4 镜像中，将 [启动器](../scripts/launch_bili_identity_gpu_resume.sh) 和 [渲染器](../scripts/render_bili_identity_demo_gpu.py) 放入项目网盘根目录。启动器使用新的运行 ID，依赖安装在实例本地盘。
+
+```bash
+bash /mnt/AI_Video_Lab_20261209/launch_bili_identity_gpu_resume.sh bili-identity-demo-reproduce-01
+```
+
+本次 [网盘成片目录](https://www.matpool.com/user/matbox?path=%2FAI_Video_Lab_20261209%2Fbili-identity-demo-20261211-r6%2F) 在 `/mnt/AI_Video_Lab_20261209/bili-identity-demo-20261211-r6/`，保留两个 MP4、`*.faces.jsonl`、逐片摘要、`verified-video-summary.txt` 和 `gpu-proof.txt`。对应 `bili-identity-demo-20261211-r6-state/` 保存 `runner.log` 和 `exit-code.txt`。
