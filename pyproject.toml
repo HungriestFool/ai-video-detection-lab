@@ -16,3 +16,7 @@ aidetect-defakerone2 = "aidetect.models.defakerone2:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"aidetect._vendor.opencv_zoo.yunet" = ["LICENSE"]
+"aidetect._vendor.opencv_zoo.sface" = ["LICENSE"]

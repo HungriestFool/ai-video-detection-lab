@@ -1,33 +1,49 @@
-# 指定人脸框与视频 AI 分数演示
+# 目标人脸与 AI 视频检测
 
-输入一段恒定帧率 MP4 和一张只有目标人物正脸的照片。输出带目标人脸框和时间同步分数的 MP4，适用于例如「参考人物照 + 一段生成视频」的演示。代码使用自己的检测与匹配实现。
+上传一段 MP4 和一张参考照，输出带框视频。播放器在相应视频窗口结束时更新 **AI 视频检测分数（0–1）** 和阈值判定。人脸匹配和整幅视频评分相互独立。画面里没有足够相似的候选人脸时保留空框。
 
-- **人脸定位**使用 OpenCV YuNet 检框和五点关键点，再用 OpenCV SFace 比较候选人脸与参考照。未达到身份阈值或前两名分数过近时留空。身份相似度只写逐帧记录。
-- **AI 视频分数**复用 Native-Scale 720p CUDA 适配器，在原画面上用约 2 FPS 的抽帧形成最多 8 帧的滚动窗口。首次分数在窗口积攒完后显示，每收到约 4 张新抽帧更新，最后补算尾部。短片按可用抽帧打分。百分比是当前窗口的未校准模型分数。
-- **时间同步**由预处理生成标注视频，播放时持续更新。每个窗口的结果只从窗口结束帧起显示。第一版走文件输入，不连续接收直播流。
-- **使用范围**人脸框表示参考照匹配。AI 视频分数的输入是原画面，属于当前视频片段。两路结果可以独立变化。
-- **运行验证**此分支使用仓库已存在的 Native-Scale 适配器。匹配精度与推理吞吐需在演示用视频上实测。0.45 和 0.05 是可调试跑参数。
+## 启动网页
 
-## 运行
+准备 Python 3.11–3.13、FFmpeg（含 libx264）、支持当前 Defaker 配置的 CUDA 环境，以及已校验的 DefakerOne2 preview 权重。优先复用现有 DefakerOne2 环境，环境安装细节见 [DefakerOne2 适配器](defakerone2.md)。下面以已有的 r4 网盘权重为例：
 
-准备 [YuNet 2023mar](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet)、[SFace 2021dec](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface)、FFmpeg（含 libx264）以及 Python OpenCV 4.x。视频评分使用 [Native-Scale 的现有环境与模型配置](native_scale.md)。如使用 r4 分片权重，传入该运行生成的 `native-sharded-config.yaml`，并按其中配置准备权重目录、基础视觉配置及上游代码。
+```bash
+source .venvs/defakerone2/bin/activate
+python -m pip install -r requirements-target-demo.txt
+python scripts/fetch_demo_face_models.py
+python scripts/target_video_web.py \
+  --defaker-model /mnt/AI_Video_Lab_20261209/artifacts/models-ms/20261209-ms-03/defakerone2
+```
+
+打开 [本地演示](http://127.0.0.1:8765)。从其他机器访问时使用可信的 SSH 端口转发。本服务监听回环地址，默认把提交的素材、逐帧框和分数保存在 `runs/target-demo-web`。进度条拖动和回放使用编码后的时间轴。照片需要只包含一张可检测的参考人脸。当前支持恒定帧率 MP4，视频上限 250 MB，照片上限 20 MB。异步分析进度完成后可以正常播放或下载结果。
+
+## 检测方式
+
+| 输出 | 输入和处理 |
+| --- | --- |
+| 目标人脸框 | YuNet 检框和五点关键点，SFace 对齐并比对参考照。参考照只提取一次特征。身份余弦相似度起始阈值 0.45，领先其他候选的起始分差 0.05。两个演示参数可从启动参数调整。 |
+| AI 视频分数 | DefakerOne2 preview 对原视频画面进行前向。约 2 FPS 抽帧，每个窗口最多 8 帧，积累首窗后约每 2 秒的画面时间更新，补算尾部。分数由 Real/Fake 标签组的相对分数计算。 |
+| 0/1 判定 | 现有模型配置默认阈值 0.5，判定为「倾向真实」或「疑似 AI 生成」。分数含义是当前已完成片段的模型输出，尚未做概率校准。 |
+
+首个评分窗口的结束点通常约为 3.5 秒。播放器、角落标记和 JSONL 使用同一时间计划。视频很短时，使用可取得的帧并在末尾显示首个分数。前向报错的窗口显示分数不可用，并在输出中保留错误。
+
+## 命令行和逐帧证据
 
 ```bash
 python scripts/annotate_target_video.py \
   --video case.mp4 --reference portrait.jpg \
-  --yunet /path/to/face_detection_yunet_2023mar.onnx \
-  --sface /path/to/face_recognition_sface_2021dec.onnx \
-  --native-config /path/to/native-sharded-config.yaml \
+  --defaker-model /path/to/defakerone2 \
   --outdir runs/target-demo
 ```
 
-仅检查人脸框时，将 `--native-config ...` 改为 `--faces-only`，即可用 CPU 运行。输出目录须为新目录，前端可以直接播放 `preview.mp4`。窗口级推理报错会显示分数暂不可用，写入 `scores.jsonl` 并用非零码结束。
+只检查人脸框时，把 `--defaker-model ...` 改成 `--faces-only`，即可在 CPU 验证目标人物匹配。带评分时，默认读现有 16 GB 起步配置。对新配置或运行平台要单独记录吞吐和错误。
 
-| 文件 | 内容 |
-| --- | --- |
-| `preview.mp4` | H.264 画框视频，保留输入的第一条音轨（如有） |
-| `faces.jsonl` | 每帧时间、目标人脸框、检测分数及身份余弦相似度 |
-| `scores.jsonl` | 每次更新的 0–1 AI 分数、原视频抽帧索引、窗口时间、耗时和错误 |
-| `summary.json` | 匹配帧数、成功和失败窗口统计及最后一个窗口的结果 |
+- `preview.mp4` 为 H.264 视频和第一条原始音轨（如有）。
+- `faces.jsonl` 记录时间戳、参考人脸匹配状态和框位置。
+- `scores.jsonl` 记录评分出现时间、窗口帧索引、分数、标签以及推理错误。
+- `summary.json` 汇总有效与失败窗口、匹配帧数以及模型标识。框数和视频真假率分开观察。
 
-用多人同框、目标离场再进入的素材核查框的正确性。用帧索引核查分数出现时机。极端侧脸、低清人脸以及生成后长相偏离参考照的片段可作为定阈值的样本。
+## 上游来源
+
+逐帧读图、画框和查看结果的流程参考了 [video-face-forgery-detection](https://github.com/enred233/video-face-forgery-detection/tree/389716e9970a686dfab6f0fcd789bb13ddebbed9)。其大学课程实验采用的数据集掩码和 B4 分类器属于该项目的评测实现。
+
+本仓库直接引入的是 [OpenCV Zoo 固定提交](https://github.com/opencv/opencv_zoo/tree/48b10fa505aeb51fbd127fc60a5c660040e823b7) 的 YuNet、SFace Python 代码，许可证在对应目录。SFace 增加了复用参考特征的相似度接口。两个 ONNX 文件通过脚本从同一固定提交下载，按官方 Git LFS 的 SHA256 和字节数校验。

@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>目标人脸与 AI 视频检测</title>
+  <style>
+    :root{color-scheme:dark;--bg:#111516;--surface:#1a2021;--well:#131819;--line:#303a3a;
+      --ink:#ecf2ee;--muted:#a7b6b0;--green:#a1eeaf;--warn:#ffc283;--error:#ffada8;
+      font-family:"Instrument Sans","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}
+    main{width:min(1180px,100%);margin:auto;padding:52px 28px 60px}
+    header{margin-bottom:26px;display:flex;justify-content:space-between;align-items:flex-end;gap:18px}
+    h1,h2,p{margin:0}h1{font-size:clamp(25px,4vw,40px);font-weight:650;letter-spacing:-.035em;line-height:1.13}
+    h2{font-size:16px;font-weight:650}p{line-height:1.6}.model{white-space:nowrap;color:var(--muted);font-size:13px}
+    .layout{display:grid;grid-template-columns:minmax(265px, 1fr) minmax(0,2.35fr);gap:16px}
+    .card{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+    form{padding:21px;align-self:start}form h2{margin-bottom:18px}
+    .picker{display:flex;flex-direction:column;gap:9px;margin-bottom:14px;padding:13px;
+      background:var(--well);border:1px solid var(--line);border-radius:9px;font-size:13px}
+    input{width:100%;color:var(--muted);font:inherit;min-width:0}
+    input::file-selector-button{cursor:pointer;background:var(--surface);color:var(--ink);border:1px solid var(--line);
+      border-radius:6px;font:inherit;padding:6px 9px;margin-right:7px}
+    .reference{width:90px;height:90px;object-fit:contain;object-position:center left;border-radius:7px}
+    button{width:100%;margin-top:4px;background:var(--green);color:#102116;border:0;border-radius:8px;
+      padding:12px 14px;font:inherit;font-weight:720;cursor:pointer}
+    button:disabled{opacity:.44;cursor:default}button:focus-visible,a:focus-visible,input:focus-visible{
+      outline:2px solid var(--green);outline-offset:4px}
+    #progress{margin-top:13px;width:100%;height:8px;accent-color:var(--green)}
+    #status{font-size:13px;color:var(--muted);margin-top:11px;overflow-wrap:anywhere}
+    #status[data-error="true"]{color:var(--error)}
+    .viewer{overflow:hidden}.viewer-head{display:flex;padding:16px 20px;justify-content:space-between;
+      gap:14px;align-items:center}
+    .download{font-size:13px;color:var(--green);text-decoration:none}
+    video,.empty{display:block;width:100%;aspect-ratio:16/9;background:#080a0b}
+    video{object-fit:contain}.empty{display:grid;place-items:center;color:var(--muted);font-size:14px;text-align:center;
+      padding:20px;border-block:1px solid var(--line)}
+    [hidden]{display:none!important}
+    .readout{display:grid;grid-template-columns:1fr auto;gap:10px 18px;padding:17px 20px;align-items:center}
+    .score-label{font-size:13px;color:var(--muted)}.value{font-size:28px;line-height:1.1;font-weight:700;
+      font-variant-numeric:tabular-nums}.scale{font-size:14px;color:var(--muted);font-weight:400}
+    .decision{border:1px solid var(--line);border-radius:6px;background:var(--well);padding:5px 8px;
+      color:var(--muted);font-size:12px;width:max-content}.decision[data-ai="true"]{color:var(--warn)}
+    #window{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;justify-self:end}
+    .note{padding:0 20px 16px;color:var(--muted);font-size:12px}
+    @media(max-width:720px){main{padding:30px 16px}header{align-items:flex-start;flex-direction:column;gap:9px}
+      .layout{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>目标人脸与 AI 视频检测</h1>
+    <p class="model">DefakerOne2 preview</p>
+  </header>
+  <div class="layout">
+    <form class="card" id="upload">
+      <h2>上传素材</h2>
+      <label class="picker">视频 <input required type="file" name="video" accept=".mp4,video/mp4"></label>
+      <label class="picker">参考照片
+        <input required type="file" name="reference" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+        <img class="reference" id="portrait" alt="参考照片预览" hidden>
+      </label>
+      <button id="analyze" type="submit">分析视频</button>
+      <progress id="progress" hidden aria-label="视频分析进度"></progress>
+      <p id="status" aria-live="polite">参考照片请使用一张只有目标人物的人脸照。</p>
+    </form>
+    <section class="card viewer" aria-labelledby="viewer-title">
+      <div class="viewer-head">
+        <h2 id="viewer-title">检测结果</h2>
+        <a id="download" class="download" download="检测结果.mp4" hidden>下载标注视频</a>
+      </div>
+      <div class="empty" id="empty">分析完成后在这里播放</div>
+      <video id="player" controls playsinline preload="metadata" hidden aria-label="检测结果视频"></video>
+      <div class="readout">
+        <p class="score-label">AI 视频检测分数</p>
+        <span id="decision" class="decision">等待分析</span>
+        <div class="value"><span id="score">—</span> <span class="scale">/ 1</span></div>
+        <span id="window"></span>
+      </div>
+      <p class="note">绿框表示与参考照片匹配的人脸。分数来自当前片段的整体画面，尚未做概率校准。</p>
+    </section>
+  </div>
+</main>
+<script>
+  "use strict";
+  const upload = document.querySelector("#upload");
+  const player = document.querySelector("#player");
+  const portrait = document.querySelector("#portrait");
+  const statusLine = document.querySelector("#status");
+  const progress = document.querySelector("#progress");
+  const button = document.querySelector("#analyze");
+  const download = document.querySelector("#download");
+  const empty = document.querySelector("#empty");
+  const score = document.querySelector("#score");
+  const decision = document.querySelector("#decision");
+  const windowLabel = document.querySelector("#window");
+  let timeline = [];
+  let shownRow;
+  let portraitURL;
+  let resultLoaded = false;
+
+  function setStatus(text, error = false) {
+    statusLine.textContent = text;
+    statusLine.dataset.error = String(error);
+  }
+
+  function showAt(time) {
+    let low = 0, high = timeline.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (timeline[middle].timestamp_s <= time + 0.001) low = middle + 1;
+      else high = middle;
+    }
+    const row = timeline[low - 1];
+    if (shownRow === row) return;
+    shownRow = row;
+    const valid = row && !row.error && Number.isFinite(row.score_fake);
+    score.textContent = valid ? row.score_fake.toFixed(2) : "—";
+    decision.textContent = valid ? (row.pred_label === 1 ? "疑似 AI 生成" : "倾向真实")
+      : (row ? "本窗口分数不可用" : "正在积累首个窗口");
+    decision.dataset.ai = String(valid && row.pred_label === 1);
+    windowLabel.textContent = row ? row.window_start_s.toFixed(1) + "–" + row.window_end_s.toFixed(1) + " 秒" : "";
+  }
+
+  for (const event of ["loadedmetadata", "timeupdate", "seeking", "seeked"]) {
+    player.addEventListener(event, () => {
+      if (resultLoaded) showAt(player.currentTime);
+    });
+  }
+  if ("requestVideoFrameCallback" in player) {
+    function observeFrame(_, frame) {
+      if (resultLoaded) showAt(frame.mediaTime);
+      player.requestVideoFrameCallback(observeFrame);
+    }
+    player.requestVideoFrameCallback(observeFrame);
+  }
+
+  upload.elements.reference.addEventListener("change", () => {
+    if (portraitURL) URL.revokeObjectURL(portraitURL);
+    const photo = upload.elements.reference.files[0];
+    portraitURL = photo ? URL.createObjectURL(photo) : null;
+    portrait.hidden = !portraitURL;
+    if (portraitURL) portrait.src = portraitURL;
+    else portrait.removeAttribute("src");
+  });
+
+  async function checkedFetch(url, options) {
+    const response = await fetch(url, options);
+    if (response.ok) return response;
+    const error = await response.json().catch(() => ({}));
+    throw new Error(typeof error.detail === "string" ? error.detail : "请求失败，请检查本地服务。");
+  }
+
+  async function waitForResult(base) {
+    while (true) {
+      const job = await (await checkedFetch(base, {cache: "no-store"})).json();
+      if (job.state === "failed") throw new Error(job.error);
+      if (job.state === "complete") return job.summary;
+      if (job.total_frames) {
+        progress.max = job.total_frames;
+        progress.value = job.frames_done;
+        setStatus("正在分析 " + job.frames_done + " / " + job.total_frames + " 帧");
+      } else {
+        setStatus(job.frames_done ? "已分析 " + job.frames_done + " 帧" : "正在加载模型与视频");
+      }
+      await new Promise(resolve => setTimeout(resolve, 700));
+    }
+  }
+
+  upload.addEventListener("submit", async event => {
+    event.preventDefault();
+    button.disabled = true;
+    resultLoaded = false;
+    player.pause();
+    player.removeAttribute("src");
+    player.load();
+    player.hidden = true;
+    empty.hidden = false;
+    empty.textContent = "正在准备标注视频";
+    download.hidden = true;
+    score.textContent = "—";
+    decision.textContent = "分析中";
+    decision.dataset.ai = "false";
+    windowLabel.textContent = "";
+    progress.hidden = false;
+    progress.removeAttribute("value");
+    setStatus("正在上传素材");
+    try {
+      const {job_id: id} = await (await checkedFetch("/api/jobs", {
+        method: "POST", body: new FormData(upload)
+      })).json();
+      const base = "/api/jobs/" + id;
+      const summary = await waitForResult(base);
+      const source = await (await checkedFetch(base + "/files/scores.jsonl")).text();
+      timeline = source.split("\n").filter(line => line.trim()).map(line => JSON.parse(line));
+      shownRow = null;
+      resultLoaded = true;
+      const url = base + "/files/preview.mp4";
+      player.src = url;
+      player.hidden = false;
+      empty.hidden = true;
+      download.href = url;
+      download.hidden = false;
+      showAt(0);
+      const failures = summary.failed_score_windows;
+      setStatus("处理完成，匹配 " + summary.matched_frames + " / " + summary.frames + " 帧"
+        + (failures ? "，有 " + failures + " 个评分窗口未成功。" : "。"), failures > 0);
+    } catch (error) {
+      empty.textContent = "分析未完成";
+      decision.textContent = "无结果";
+      setStatus(error.message, true);
+    } finally {
+      button.disabled = false;
+      progress.hidden = true;
+    }
+  });
+</script>
+</body>
+</html>
