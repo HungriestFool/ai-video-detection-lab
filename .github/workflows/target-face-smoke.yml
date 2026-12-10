@@ -30,3 +30,52 @@ jobs:
           TARGET_DEMO_TEST_ASSETS="$RUNNER_TEMP/face-models" \
           TARGET_DEMO_TEST_PHOTO="$RUNNER_TEMP/astronaut.png" \
             python -m unittest discover -s tests -p 'test_target_video_demo.py' -v
+
+  real-defaker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install the DefakerOne2 CPU stack
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.9.0' 'torchvision==0.24.0'
+          python -m pip install -r requirements-target-demo.txt 'transformers==5.2.0' 'accelerate==1.12.0' \
+            'av==16.0.1' 'numpy==2.2.6' 'Pillow==11.3.0' 'PyYAML==6.0.3'
+      - name: Stage pinned public model weights and a short CPU test clip
+        run: |
+          if ! command -v ffmpeg; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
+          python scripts/fetch_demo_face_models.py
+          curl --silent --show-error --fail --location --retry 2 \
+            https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/astronaut.png \
+            --output "$RUNNER_TEMP/astronaut.png"
+          ffmpeg -hide_banner -loglevel error -loop 1 -i "$RUNNER_TEMP/astronaut.png" \
+            -vf scale=256:256 -r 4 -t 1.25 -c:v libx264 -pix_fmt yuv420p "$RUNNER_TEMP/example.mp4"
+          python scripts/fetch_defaker_modelscope.py --dest "$RUNNER_TEMP/defakerone2" \
+            --catalog-file configs/defakerone2-preview.catalog.json --receipt "$RUNNER_TEMP/weights.json" \
+            --progress-log "$RUNNER_TEMP/weights.log" --timeout 40 --attempts 2
+      - name: Run and verify a real DefakerOne2 score on the exported demo
+        run: |
+          python scripts/annotate_target_video.py --device cpu --dtype bfloat16 \
+            --video "$RUNNER_TEMP/example.mp4" --reference "$RUNNER_TEMP/astronaut.png" \
+            --defaker-model "$RUNNER_TEMP/defakerone2" --outdir "$RUNNER_TEMP/out"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "out"
+          summary = json.loads((root / "summary.json").read_text())
+          assert summary["successful_score_windows"] == 1, summary
+          assert summary["failed_score_windows"] == 0, summary
+          assert summary["model"].startswith("defakerone2-"), summary
+          result = summary["last_window"]
+          assert 0 <= result["score_fake"] <= 1, result
+          assert (root / "preview.mp4").stat().st_size > 0
+          print("REAL_DEFAKER_SMOKE", json.dumps(summary))
+          PY
