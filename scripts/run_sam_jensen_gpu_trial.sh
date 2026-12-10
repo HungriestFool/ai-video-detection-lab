@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 root=/mnt/AI_Video_Lab_20261209
-out="$root/sam-jensen-gpu-20261210-r1"
+out="$root/sam-jensen-gpu-20261210-r2"
 inputs="$root/sam-jensen-demo-inputs"
 mkdir "$out"
 mkdir -p "$inputs"
@@ -29,10 +29,43 @@ python3 -m zipfile -e "$source_zip" "$work/code"
 ) > "$out/sam-transfer.txt" 2>&1 &
 transfer_pid=$!
 cd "$work/code"
-export AIV_REUSE_IMAGE_TORCH=1 AIDETECT_DEVICE=cuda:0 SETUPTOOLS_USE_DISTUTILS=stdlib
+export AIV_REUSE_IMAGE_TORCH=1 AIDETECT_DEVICE=cuda:0
 export PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple PIP_DEFAULT_TIMEOUT=20 PIP_RETRIES=2
 export PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_INPUT=1 PYTHONUNBUFFERED=1
-export DEFAKER_PYTHON=python3 DEFAKER_VENV="$work/defaker"
+phase selecting_image_python
+unset SETUPTOOLS_USE_DISTUTILS
+image_probe='import sys; assert (3, 11) <= sys.version_info[:2] <= (3, 13), sys.version; import torch; import torchvision; assert torch.cuda.is_available() and torch.cuda.is_bf16_supported(); torch.zeros(1, device="cuda", dtype=torch.bfloat16); print(sys.executable, sys.version, torch.__version__, torchvision.__version__, torch.cuda.get_device_name(0))'
+candidates=(
+  /root/miniconda3/envs/myconda/bin/python /root/miniconda3/bin/python /opt/conda/bin/python
+  "$(command -v python3.12 || true)" "$(command -v python3.11 || true)"
+  "$(command -v python || true)" "$(command -v python3 || true)"
+)
+for root_dir in /root/miniconda3/envs /root/anaconda3/envs /opt/conda/envs; do
+  if [[ -d "$root_dir" ]]; then
+    while IFS= read -r candidate; do candidates+=("$candidate"); done \
+      < <(find "$root_dir" -maxdepth 3 -path '*/bin/python' -print)
+  fi
+done
+DEFAKER_PYTHON=
+for candidate in "${candidates[@]}"; do
+  [[ -x "$candidate" ]] || continue
+  printf 'Checking image Python %s\n' "$candidate"
+  if timeout 20 "$candidate" -c "$image_probe"; then
+    DEFAKER_PYTHON="$candidate"
+    break
+  fi
+  if "$candidate" -c 'import sys; assert sys.version_info[:2] == (3, 11)' 2>/dev/null &&
+      SETUPTOOLS_USE_DISTUTILS=stdlib timeout 20 "$candidate" -c "$image_probe"; then
+    export SETUPTOOLS_USE_DISTUTILS=stdlib
+    DEFAKER_PYTHON="$candidate"
+    break
+  fi
+done
+if [[ -z "$DEFAKER_PYTHON" ]]; then
+  printf 'No image Python passed the CUDA BF16 probe.\n' >&2
+  exit 3
+fi
+export DEFAKER_PYTHON DEFAKER_VENV="$work/defaker"
 phase preparing_cuda
 timeout 240 bash scripts/setup_defakerone2.sh
 py="$DEFAKER_VENV/bin/python"
