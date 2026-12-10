@@ -31,38 +31,12 @@ phase() { printf '%s\n' "$1" > "$out/phase.txt"; }
 work="$(mktemp -d /root/bili-ai-mv.XXXXXX)"
 source_zip="$root/expanded-resume-r4-source.zip"
 weight_root="$root/artifacts/models-ms/20261209-ms-03/defakerone2"
-phase acquiring_public_video
+phase verifying_source
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader > "$out/gpu.txt"
 printf '%s  %s\n' 1d74d31134157b58e1149ea5e570b9ac24d6e59f2ce9dce29290e014bf8d7d7d "$source_zip" | sha256sum -c -
 python3 -m zipfile -e "$source_zip" "$work/code"
 export PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple PIP_DEFAULT_TIMEOUT=15 PIP_RETRIES=1
 export PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_INPUT=1 PYTHONUNBUFFERED=1
-(
-  set -e
-  python3 -m venv "$work/media-venv"
-  timeout 75 "$work/media-venv/bin/python" -m pip install --quiet 'yt-dlp[default]'
-  downloader="$work/media-venv/bin/yt-dlp"
-  "$downloader" --version > "$out/downloader-version.txt"
-  format='bv[height=720][ext=mp4]/b[height=720][ext=mp4]/bv[height<=1080][ext=mp4]/b[height<=1080][ext=mp4]'
-  pids=()
-  for clip in "$@"; do
-    id="${clip%%:*}"
-    url="https://www.bilibili.com/video/$id/?p=1"
-    (
-      if timeout 155 "$downloader" --ignore-config --no-playlist --no-progress \
-        --socket-timeout 12 --retries 1 --fragment-retries 1 \
-        -f "$format" -o "$work/$id.mp4" "$url"; then
-        printf 'downloaded\n' > "$out/$id-download-status.txt"
-      else
-        rc=$?
-        printf 'download_failed %s\n' "$rc" > "$out/$id-download-status.txt"
-      fi
-    ) > "$out/$id-download.log" 2>&1 &
-    pids+=("$!")
-  done
-  for pid in "${pids[@]}"; do wait "$pid"; done
-) > "$out/acquisition.log" 2>&1 &
-acquisition_pid=$!
 cd "$work/code"
 export AIV_REUSE_IMAGE_TORCH=1 AIDETECT_DEVICE=cuda:0
 export PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple PIP_DEFAULT_TIMEOUT=20 PIP_RETRIES=2
@@ -101,6 +75,32 @@ if [[ -z "$DEFAKER_PYTHON" ]]; then
   exit 3
 fi
 export DEFAKER_PYTHON DEFAKER_VENV="$work/defaker"
+(
+  set -e
+  timeout 35 "$DEFAKER_PYTHON" -m venv "$work/media-venv"
+  timeout 75 "$work/media-venv/bin/python" -m pip install --quiet yt-dlp
+  downloader="$work/media-venv/bin/yt-dlp"
+  "$downloader" --version > "$out/downloader-version.txt"
+  format='bv[height=720][ext=mp4]/b[height=720][ext=mp4]/bv[height<=1080][ext=mp4]/b[height<=1080][ext=mp4]'
+  pids=()
+  for clip in "$@"; do
+    id="${clip%%:*}"
+    url="https://www.bilibili.com/video/$id/?p=1"
+    (
+      if timeout 155 "$downloader" --ignore-config --no-playlist --no-progress \
+        --socket-timeout 12 --retries 1 --fragment-retries 1 \
+        -f "$format" -o "$work/$id.mp4" "$url"; then
+        printf 'downloaded\n' > "$out/$id-download-status.txt"
+      else
+        rc=$?
+        printf 'download_failed %s\n' "$rc" > "$out/$id-download-status.txt"
+      fi
+    ) > "$out/$id-download.log" 2>&1 &
+    pids+=("$!")
+  done
+  for pid in "${pids[@]}"; do wait "$pid"; done
+) > "$out/acquisition.log" 2>&1 &
+acquisition_pid=$!
 phase preparing_cuda
 timeout 240 bash scripts/setup_defakerone2.sh
 py="$DEFAKER_VENV/bin/python"
