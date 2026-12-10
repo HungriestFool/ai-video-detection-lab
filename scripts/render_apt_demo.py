@@ -78,7 +78,7 @@ def draw(cv, frame, matches, score, scoring_enabled):
         color = COLORS[match["identity"]]
         x, y, width, height = match["bbox_xywh"]
         cv.rectangle(frame, (x, y), (x + width - 1, y + height - 1), color, 2, cv.LINE_AA)
-        label = match["identity"]
+        label = f"{match['identity']}  |  Match {match['identity_similarity']:.2f}"
         (size, high), low = cv.getTextSize(label, FONT, .55, 1)
         top = max(0, y - high - low - 10)
         if x < 311 and top < 104:
@@ -99,7 +99,7 @@ def draw(cv, frame, matches, score, scoring_enabled):
     elif score["error"]:
         value, detail = "--", "Window unavailable"
     else:
-        value = f"{score['score_fake']:.2f} / 1"
+        value = f"{score['score_fake']:.3f} / 1"
         detail = f"Video window {score['window_start_s']:.1f} - {score['window_end_s']:.1f} s"
     cv.putText(frame, value, (26, 67), FONT, .84, (249, 243, 251), 2, cv.LINE_AA)
     cv.putText(frame, detail, (27, 87), FONT, .46, (215, 202, 215), 1, cv.LINE_AA)
