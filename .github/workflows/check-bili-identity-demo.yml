@@ -1,0 +1,44 @@
+name: Validate two-target GPU demo entry
+on:
+  push:
+    branches: [experiment/sora2-sam-720p]
+    paths:
+      - .github/workflows/check-bili-identity-demo.yml
+      - scripts/render_bili_identity_demo_gpu.py
+      - scripts/launch_bili_identity_gpu.sh
+permissions:
+  contents: read
+jobs:
+  syntax-and-input-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check code syntax and the two exact GPU-scored inputs
+        run: |
+          bash -n scripts/launch_bili_identity_gpu.sh
+          python3 -m py_compile scripts/render_bili_identity_demo_gpu.py
+          python3 - <<'PY'
+          import ast
+          import json
+          from pathlib import Path
+          from collections import Counter
+
+          renderer = ast.parse(Path("scripts/render_bili_identity_demo_gpu.py").read_text())
+          clips = next(ast.literal_eval(node.value) for node in renderer.body
+                       if isinstance(node, ast.Assign)
+                       and any(isinstance(target, ast.Name) and target.id == "CLIPS"
+                               for target in node.targets))
+          rows = [json.loads(line) for line in Path(
+              "reports/bilibili-ai-mv-20261210-r4.verified.jsonl").read_text().splitlines()]
+          matches = [row for row in rows if row["source"]["sample_id"] in clips]
+          assert Counter(row["source"]["sample_id"] for row in matches) == Counter(clips.keys())
+          for row in matches:
+              assert row["valid"] and row["row_count"] == 1
+              assert (row["source"]["width"], row["source"]["height"]) == (1280, 720)
+              assert len(row["source"]["sha256"]) == 64
+              prediction = row["prediction"]
+              assert prediction["provenance"]["settings"]["device"] == "cuda:0"
+              assert len(prediction["diagnostics"]["sampled_frame_indices"]) == 32
+          print("2/2 exact GPU-scored inputs, Python syntax and Bash syntax verified")
+          PY
