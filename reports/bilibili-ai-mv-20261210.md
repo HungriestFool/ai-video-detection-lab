@@ -58,4 +58,8 @@ bash /mnt/AI_Video_Lab_20261209/launch_bili_identity_gpu_r1.sh
 | DefakerOne2 preview | `artifacts/models-ms/20261209-ms-03/defakerone2/` | 九个文件已校验，主权重 4,426,558,864 字节 |
 | Native-Scale 720p | `artifacts/models/native_scale_sharded/` | 标准分片、索引和转换收据已校验 |
 | YuNet | `bili-identity-assets-20261210/face_detection_yunet_2023mar.onnx` | GPU 任务校验通过，文件仍可见 |
-| SFace | `bili-identity-assets-20261210/face_recognition_sface_2021dec.onnx` | 待持久化。网盘目前只见未完成的 `.part`。应核对 38,696,353 字节和 `0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79` |
+| SFace | `bili-identity-assets-20261210/face_recognition_sface_2021dec.onnx` | 已持久化。任务 482260 的日志确认镜像来源校验通过，网盘已观察到最终文件。大小 38,696,353 字节，SHA256 为 `0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79` |
+
+## 2026-12-11 续跑
+
+任务 [482260](https://www.matpool.com/user/job-list?task=482260) 从公开镜像获取 SFace，校验、写入持久网盘，再次校验。运行输出已确认黄仁勋参考照也通过校验。Wikimedia 原图握手超时后，从公开原图页下载马斯克参考照，直接上传 `bili-identity-assets-20261210/musk.jpg`，待新任务核验其完整哈希。任务 [482261](https://www.matpool.com/user/job-list?task=482261) 使用 [可复用启动器](../scripts/launch_bili_identity_gpu_resume.sh) 继续两段独立演示。成片尚待生成和核验。
