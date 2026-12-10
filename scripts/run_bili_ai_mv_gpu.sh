@@ -77,6 +77,19 @@ fi
 export DEFAKER_PYTHON DEFAKER_VENV="$work/defaker"
 (
   set -e
+  if [[ -n "${AIV_BILI_INPUT_RECEIPT:-}" ]]; then
+    for clip in "$@"; do
+      id="${clip%%:*}"
+      source="$(dirname "$AIV_BILI_INPUT_RECEIPT")/$id.mp4"
+      if [[ -s "$source" ]]; then
+        cp "$source" "$work/$id.mp4"
+        printf 'downloaded\n' > "$out/$id-download-status.txt"
+      else
+        printf 'no_verified_local_media\n' > "$out/$id-download-status.txt"
+      fi
+    done
+    exit 0
+  fi
   timeout 35 "$DEFAKER_PYTHON" -m venv "$work/media-venv"
   timeout 75 "$work/media-venv/bin/python" -m pip install --quiet yt-dlp
   downloader="$work/media-venv/bin/yt-dlp"
@@ -116,6 +129,7 @@ phase validating_inputs
 "$py" - "$work" "$out" "$@" <<'PY'
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import sys
@@ -148,6 +162,16 @@ def validate_download(bvid, expected_seconds):
         raise ValueError("the media has no usable video dimensions")
     with source.open("rb") as handle:
         metadata["sha256"] = hashlib.file_digest(handle, "sha256").hexdigest()
+    creator_receipt = os.environ.get("AIV_BILI_INPUT_RECEIPT")
+    if creator_receipt:
+        original = json.loads(Path(creator_receipt).read_text())
+        if (
+            original["sample_id"] != bvid
+            or original["sha256"] != metadata["sha256"]
+            or original["size_bytes"] != metadata["size_bytes"]
+        ):
+            raise ValueError("creator input receipt does not match video content")
+        metadata["media_source_url"] = original["creator_release"]
     destination = out / "inputs" / source.name
     temporary = destination.with_suffix(".mp4.part")
     shutil.copyfile(source, temporary)
