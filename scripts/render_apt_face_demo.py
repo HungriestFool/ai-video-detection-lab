@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Annotate one target face and score rolling face crops with DefakerOne2."""
+"""Annotate Sam and display a DefakerOne2 score for the original whole video."""
 
 import argparse
 from collections import deque
@@ -11,7 +11,8 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from annotate_target_video import render
+from annotate_target_video import DEFAULT_CONFIG, render
+from aidetect.models.defakerone2 import sha256_file
 from render_apt_demo import TwoFaces, read_image
 
 
@@ -108,6 +109,31 @@ class FaceWindowScorer:
         return result
 
 
+class WholeVideoScorer:
+    """Score the original video once and display the result from frame zero."""
+
+    def __init__(self, model, source, _fps, _cv, _numpy, _metadata_factory):
+        self.model = model
+        prediction = model.predict(source)
+        score = prediction.get("score_fake")
+        if prediction.get("error") or score is None or not math.isfinite(score) or not 0 <= score <= 1:
+            raise ValueError("Invalid whole-video DefakerOne2 score")
+        diagnostics = prediction["diagnostics"]
+        self.result = {
+            **prediction,
+            "scope": "whole_video",
+            "frame_index": 0,
+            "timestamp_s": 0.0,
+            "source_sha256": sha256_file(source),
+            "frame_indices": diagnostics["sampled_frame_indices"],
+            "peak_allocated_gpu_gib": diagnostics.get("peak_allocated_gpu_gib"),
+            "warnings": diagnostics.get("warnings", []),
+        }
+
+    def observe(self, index, _frame, is_last, match=None):
+        return self.result if index == 0 else None
+
+
 class SamMatcher(TwoFaces):
     def match(self, frame, threshold, margin):
         matches = super().match(frame, threshold, margin) or ()
@@ -115,9 +141,7 @@ class SamMatcher(TwoFaces):
 
 
 class DemoPanel:
-    def __init__(self, reference_chip, font_path, fps):
-        self.index = 0
-        self.fps = fps
+    def __init__(self, reference_chip, font_path):
         self.font = {size: ImageFont.truetype(str(font_path), size) for size in (12, 14, 18, 24)}
         template = Image.new("RGB", (302, 174), (39, 26, 46))
         surface = ImageDraw.Draw(template)
@@ -127,28 +151,18 @@ class DemoPanel:
         surface.text((67, 10), "Sam Altman", font=self.font[24], fill=(252, 243, 251))
         surface.text((68, 39), "参考照 · 单目标检测", font=self.font[12], fill=(214, 182, 217))
         surface.line((13, 65, 289, 65), fill=(80, 58, 87))
-        surface.text((14, 76), "人脸伪造率 · 模型评分", font=self.font[14], fill=(247, 216, 246))
-        surface.text((14, 118), "匹配率 · 参考照相似度", font=self.font[14], fill=(214, 246, 225))
+        surface.text((14, 76), "整段视频 · AI 检测分数", font=self.font[14], fill=(247, 216, 246))
+        surface.text((14, 118), "人脸相似度 · Sam", font=self.font[14], fill=(214, 246, 225))
         self.template = template
 
     def __call__(self, cv, frame, match, score, scoring_enabled):
-        now = self.index / self.fps
-        self.index += 1
-        current = None
         if match is not None:
             self.draw_box(cv, frame, match["bbox_xywh"])
-            if score is not None and score["error"] is None and now - score["timestamp_s"] <= 2.3:
-                current = score
         panel = self.template.copy()
         surface = ImageDraw.Draw(panel)
-        self.draw_score(surface, 76, current["score_fake"] if current else None, FORGERY_COLOR, 3)
+        self.draw_score(surface, 76, score["score_fake"] if score else None, FORGERY_COLOR, 3)
         self.draw_score(surface, 118, match["identity_similarity"] if match else None, MATCH_COLOR, 2)
-        if match is None:
-            note = "等待清晰人脸"
-        elif current is None:
-            note = "正在收集人脸帧"
-        else:
-            note = f"人脸片段 {current['window_start_s']:.1f}–{current['window_end_s']:.1f} 秒"
+        note = "等待清晰人脸" if match is None else "已匹配 Sam"
         surface.text((14, 154), note, font=self.font[12], fill=(214, 182, 217))
         pixels = cv.cvtColor(np.asarray(panel), cv.COLOR_RGB2BGR)
         roi = frame[18:192, 18:320]
@@ -179,8 +193,9 @@ class DemoPanel:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("video", "sam", "dario", "assets", "font", "outdir", "defaker-model", "defaker-config"):
+    for name in ("video", "sam", "dario", "assets", "font", "outdir", "defaker-model"):
         parser.add_argument("--" + name, required=True, type=Path)
+    parser.add_argument("--defaker-config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--device", default="cpu")
     args = parser.parse_args()
     args.reference = args.sam
@@ -192,24 +207,18 @@ def main():
     sam, dario = read_image(args.sam), read_image(args.dario)
     matcher = SamMatcher(cv2, args.yunet, args.sface, sam, dario)
     reference_chip = crop_face(cv2, sam, [round(float(v)) for v in matcher.detect(sam)[0][:4]])
-    capture = cv2.VideoCapture(str(args.video))
-    fps = float(capture.get(cv2.CAP_PROP_FPS))
-    capture.release()
-    if fps <= 0 or not math.isfinite(fps):
-        parser.error("Video must have a valid frame rate")
-    panel = DemoPanel(reference_chip, args.font, fps)
+    panel = DemoPanel(reference_chip, args.font)
     status = render(
-        args, matcher_factory=lambda *_: matcher, overlay=panel, scorer_factory=FaceWindowScorer,
+        args, matcher_factory=lambda *_: matcher, overlay=panel, scorer_factory=WholeVideoScorer,
         on_progress=lambda done, total: print(f"Rendered {done}/{total} frames", flush=True),
     )
     summary_path = args.outdir / "summary.json"
     summary = json.loads(summary_path.read_text())
-    summary.update(identity="Sam Altman", source_for_forgery="matched_face_crops",
-                   device=args.device, crop_size=CROP_SIZE)
+    summary.update(identity="Sam Altman", source_for_forgery="whole_video", device=args.device)
     summary_path.write_text(json.dumps(summary, indent=2) + "\n")
     print("APT_FACE_DEMO_RESULT", json.dumps(summary), flush=True)
-    if status or not summary["successful_score_windows"]:
-        raise RuntimeError("At least one valid face-crop score is required and failed windows must be examined")
+    if status or summary["successful_score_windows"] != 1:
+        raise RuntimeError("Exactly one valid whole-video score is required")
 
 
 if __name__ == "__main__":
