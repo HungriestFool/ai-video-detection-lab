@@ -22,6 +22,12 @@
 
 此前 APT 人脸裁剪版的 13 个窗口和全片 312 帧出框记录只保留为[历史诊断](evidence/apt-face-demo-cpu.validation.json)。此前 RTX A6000 P6R4Yn 已释放，人脸裁剪复跑草稿未提交，已被这一整视频协议取代。2026-12-10 15:16（北京时间），矩池云正式接收 `apt-whole-video-compare-r1`（编号 `482237`，列表 ID `wjR8oL`）。选用 1 张 A4000、PyTorch 2.6.0 / CUDA 12.4。通过网盘上的 [运行脚本](../scripts/run_apt_whole_video_matpool.sh) 启动。原片先评分，随后获取和评分官方真人片段。输出根为 `/mnt/AI_Video_Lab_20261209/apt-whole-video-20261210-r1/`。平台已分配实际实例 `qgy60l`，最后读到任务运行中。已下载原始启动日志，其中原片及其实例副本、r4 源码包和 DefakerOne2 主权重均通过 SHA256，实际环境报告 `Torch 2.6.0+cu124`、`TorchVision 0.21.0+cu124`、`NVIDIA RTX A4000`。内置浏览器随后断开，无法读回 `apt-scores.jsonl`、`real-scores.jsonl` 或 `exit-code.txt`，也未核验平台停机。启动器内设 13 分钟命令期限。恢复后先看任务 `482237` 和关联实例 `qgy60l`，再读该运行目录的现有结果。
 
+### 矩池云任务进度
+
+- r1（`482237`，实例 `qgy60l`）校验原片、代码包和模型权重 SHA256 后，在安装依赖时超时。已读回退出码 124，目录中无原片和真人评分，实例页显示已释放。
+- r2（`482238`）已提交到同规格 A4000，使用 [r2 启动器](../scripts/run_apt_whole_video_matpool_r2.sh) 复用正式 r4 通过的清华 PyPI 镜像、依赖检查和镜像 Torch 2.6。新输出目录 `/mnt/AI_Video_Lab_20261209/apt-whole-video-20261210-r2/`。
+- r2 使用可直接下载的 [2024 达沃斯世界经济论坛录像](https://commons.wikimedia.org/wiki/File:Human_connection_is_still_important_to_people_Sam_Altman.webm) 作为 15 秒真人对照，冻结 00:05–00:20。原定 OpenAI Podcast 片段尚未取得。本条只记录任务受理和源选择，尚无 r2 实测分数。
+
 ## 复现命令
 
 将 OpenAI 发布的原始录像保存为 `openai-ep1.mp4`。在项目根目录用已校验的原片和 DefakerOne2 preview 权重运行：
