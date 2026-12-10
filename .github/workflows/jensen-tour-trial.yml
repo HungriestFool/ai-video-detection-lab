@@ -1,8 +1,5 @@
 name: DefakerOne2 Jensen Huang Bilibili MV trial
 on:
-  push:
-    branches: [experiment/sora2-sam-720p]
-    paths: [.github/workflows/jensen-tour-trial.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,6 +8,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   whole-video:
+    if: ${{ false }} # Historical CPU attempt. Project inference now requires GPU.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
