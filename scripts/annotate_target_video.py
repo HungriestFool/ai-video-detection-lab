@@ -21,12 +21,13 @@ UPDATE_SAMPLES = 4
 
 
 class FaceMatcher:
-    def __init__(self, cv2, yunet, sface, reference):
+    def __init__(self, cv2, yunet, sface, reference, *, max_side=640, detection_threshold=0.75):
         self.cv = cv2
+        self.max_side = max_side
         from aidetect._vendor.opencv_zoo.sface.sface import SFace
         from aidetect._vendor.opencv_zoo.yunet.yunet import YuNet
 
-        self.detector = YuNet(str(yunet), confThreshold=0.75)
+        self.detector = YuNet(str(yunet), confThreshold=detection_threshold)
         self.recognizer = SFace(str(sface))
         faces = self.detect(reference)
         if len(faces) != 1:
@@ -35,7 +36,7 @@ class FaceMatcher:
 
     def detect(self, frame):
         height, width = frame.shape[:2]
-        scale = min(1.0, 640 / max(width, height))
+        scale = min(1.0, self.max_side / max(width, height))
         small_width, small_height = max(1, round(width * scale)), max(1, round(height * scale))
         small = frame
         if (small_width, small_height) != (width, height):
@@ -176,7 +177,7 @@ def write_jsonl(stream, record):
     stream.write(json.dumps(record, allow_nan=False) + "\n")
 
 
-def render(args, *, model_provider=None, on_progress=None):
+def render(args, *, model_provider=None, on_progress=None, matcher_factory=FaceMatcher, overlay=draw_overlay):
     import cv2
     import numpy as np
 
@@ -189,7 +190,7 @@ def render(args, *, model_provider=None, on_progress=None):
     reference = cv2.imdecode(np.fromfile(args.reference, dtype=np.uint8), cv2.IMREAD_COLOR)
     if reference is None:
         raise ValueError("Cannot decode reference image")
-    matcher = FaceMatcher(cv2, args.yunet, args.sface, reference)
+    matcher = matcher_factory(cv2, args.yunet, args.sface, reference)
 
     cap = cv2.VideoCapture(str(args.video))
     try:
@@ -238,7 +239,7 @@ def render(args, *, model_provider=None, on_progress=None):
                             write_jsonl(scores, score)
                             successful_windows += int(score["error"] is None)
                             failed_windows += int(score["error"] is not None)
-                    draw_overlay(cv2, frame, match, current_score, scorer is not None)
+                    overlay(cv2, frame, match, current_score, scorer is not None)
                     encoder.stdin.write(frame.tobytes())
                     index += 1
                     if on_progress is not None and (index == 1 or index % max(1, round(fps)) == 0 or not has_next):
