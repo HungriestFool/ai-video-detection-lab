@@ -1,0 +1,114 @@
+name: DefakerOne2 Jensen Huang Bilibili MV trial
+on:
+  push:
+    branches: [experiment/sora2-sam-720p]
+    paths: [.github/workflows/jensen-tour-trial.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: defakerone2-jensen-tour-trial
+  cancel-in-progress: false
+jobs:
+  whole-video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "2"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Fetch the original Bilibili edit
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/jensen-tour" evidence
+          source_url='https://www.bilibili.com/video/BV1VRHr6AEZ6/'
+          clip="$RUNNER_TEMP/jensen-tour/jensen-tour.mp4"
+          python -m pip install --quiet yt-dlp 'av==16.0.1'
+          python -m yt_dlp --no-playlist --socket-timeout 25 --retries 2 \
+            -f 'bv*[ext=mp4][height<=1080]/b[ext=mp4][height<=1080]' \
+            -o "$clip" "$source_url"
+          python - "$clip" "$source_url" <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          import sys
+
+          import av
+
+          path = Path(sys.argv[1])
+          with av.open(str(path)) as container:
+              stream = container.streams.video[0]
+              video = dict(
+                  width=stream.codec_context.width,
+                  height=stream.codec_context.height,
+                  codec=stream.codec_context.name,
+                  fps=str(stream.average_rate),
+                  frames=stream.frames or None,
+              )
+              duration_s = float(container.duration / av.time_base)
+          info = dict(video=video, duration_s=duration_s, size_bytes=path.stat().st_size)
+          if min(video["width"], video["height"]) < 300 or not 75 <= duration_s <= 105:
+              raise RuntimeError(f"Unexpected source media: {info}")
+          with path.open("rb") as handle:
+              digest = hashlib.file_digest(handle, "sha256").hexdigest()
+          info.update(
+              source_url=sys.argv[2],
+              editing_type="AI rework incorporating recorded concert footage",
+              sha256=digest,
+          )
+          Path("evidence/source.json").write_text(json.dumps(info, indent=2) + "\n")
+          sample = dict(sample_id="bilibili:BV1VRHr6AEZ6", path=str(path), label=None, dataset="ai-rework-demo")
+          Path("evidence/manifest.jsonl").write_text(json.dumps(sample) + "\n")
+          print(json.dumps(info))
+          PY
+      - name: Set up pinned CPU inference stack
+        shell: bash
+        env:
+          DEFAKER_TORCH_INDEX: https://download.pytorch.org/whl/cpu
+        run: bash scripts/setup_defakerone2.sh
+      - name: Verify pinned preview weights and run DefakerOne2 on the whole video
+        shell: bash
+        run: |
+          set -euo pipefail
+          source .venvs/defakerone2/bin/activate
+          python scripts/fetch_defaker_weights.py --dest "$RUNNER_TEMP/defakerone2" \
+            --catalog-file configs/defakerone2-preview.catalog.json --workers 2
+          python src/aidetect/models/defakerone2.py \
+            --config configs/models/defakerone2_16gb.yaml \
+            --device cpu --dtype bfloat16 \
+            --model-path "$RUNNER_TEMP/defakerone2" \
+            --manifest evidence/manifest.jsonl \
+            --output evidence/predictions.jsonl
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          rows = [
+              json.loads(line)
+              for line in Path("evidence/predictions.jsonl").read_text().splitlines()
+          ]
+          if len(rows) != 1:
+              raise RuntimeError(f"Expected one prediction, received {len(rows)}")
+          (row,) = rows
+          print(json.dumps(row))
+          score = row.get("score_fake")
+          if row.get("error") is not None or not isinstance(score, (int, float)) or not 0 <= score <= 1:
+              raise RuntimeError("DefakerOne2 did not return a valid prediction")
+          print(f'Whole-video score {score:.8f} with threshold 0.5')
+          PY
+      - name: Preserve the source fingerprint and inference record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jensen-tour-mv-evidence
+          path: evidence
+          if-no-files-found: ignore
