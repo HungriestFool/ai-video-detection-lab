@@ -2,7 +2,7 @@
 set -euo pipefail
 umask 077
 root=/mnt/AI_Video_Lab_20261209
-run_id="${1:-bili-identity-demo-20261211-r5}"
+run_id="${1:-bili-identity-demo-20261211-r6}"
 if [[ ! "$run_id" =~ ^bili-identity-demo-[0-9]{8}-r[0-9]+$ ]]; then
   printf 'Invalid identity demo run ID\n' >&2
   exit 2
@@ -167,7 +167,7 @@ fi
 phase preparing_gpu_environment
 timeout 45 "$image_python" -m venv --system-site-packages "$work/env"
 py="$work/env/bin/python"
-timeout 360 "$py" -m pip install 'onnxruntime-gpu==1.20.1' 'opencv-python-headless==4.12.0.88' 'imageio-ffmpeg==0.6.0'
+timeout 360 "$py" -m pip install 'onnxruntime-gpu==1.20.2' 'opencv-python-headless==4.12.0.88' 'imageio-ffmpeg==0.6.0'
 "$py" -m py_compile "$root/render_bili_identity_demo_gpu.py"
 cuda_libs="$("$py" - <<'PY'
 from pathlib import Path
