@@ -1,0 +1,9 @@
+# Sam / Jensen 单片试跑记录 | 2026-12-10（北京时间）
+
+- 后续模型推理统一用 CUDA GPU，见 [main 的项目目标](https://github.com/HungriestFool/ai-video-detection-lab/blob/f18a19acc236f79025c34d8793871ee2badb5b52/GOAL.md)。
+- Sam 使用 OpenAI 的 Sora 2 宣传片，1280×720、133.696 秒、4,009 帧。MP4 SHA256 为 `8e581c6b3bea6e0cb6356153872f0902d1809e664f64de2607631010d1bc2982`。此前 CPU 前向触及 12 分钟任务时限，原始预测缺失。CPU 工作流已禁用。
+- Jensen 使用 [B 站原帖](https://www.bilibili.com/video/BV1VRHr6AEZ6/) 的 [公开转发版本](https://x.com/Bqlsj2023/status/2106899009105526922)。实际下载并解码验证为 960×720、85.635193 秒、2568 帧、12545248 字节。MP4 SHA256 为 `dbb9c999aba4dce4e08c8439f814c335843d5056b50496e11f4fd66126b35573`。这条含有实拍演唱会底片和 AI 改编部分，按独立试跑样本记录。[素材和校验收据](https://github.com/HungriestFool/ai-video-detection-lab/actions/runs/48540820466/artifacts/16401399657)
+- Jensen 人脸匹配参考照选用 [NVIDIA Newsroom 官方头像](https://nvidianews.nvidia.com/bios/jensen-huang)。整段画面评分不使用参考照。
+- 矩池云任务 482243 实际关联一区 A30 实例 `wJg2eG`。源码包校验通过，系统默认 `python3` 不满足 Python 3.11–3.13，脚本在进入推理前退出。实例列表已回显释放。
+- 矩池云任务 [482244](https://www.matpool.com/user/job-list?task=482244) 使用 [r2 启动脚本](../scripts/run_sam_jensen_gpu_trial.sh)，增加 CUDA BF16 和镜像 Python 探测。最后回读为 19:54 提交后排队中，尚无关联实例和有效预测。执行环境随后不可用。
+- [r3 启动脚本](../scripts/run_sam_jensen_gpu_trial_r3.sh) 增加经 SHA256 验证的 Jensen 720p 来源，保持 CUDA GPU、BF16、SDPA、全片均匀取样最多 32 帧和阈值 0.5。未部署 r3。恢复访问后先读回 482244 与持久输出，避免重复启动或覆盖已完成结果。
