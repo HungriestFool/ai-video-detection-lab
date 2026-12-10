@@ -24,16 +24,9 @@ done
 : "${image_python:?No verified GPU Python in image}"
 phase staging_assets
 if [[ ! -f "$assets/receipt.json" ]]; then
-  source_zip="$root/expanded-resume-r4-source.zip"
-  printf '%s  %s\n' 1d74d31134157b58e1149ea5e570b9ac24d6e59f2ce9dce29290e014bf8d7d7d "$source_zip" | sha256sum -c -
-  "$image_python" -m zipfile -e "$source_zip" "$work/source"
-  helper="$work/source/scripts/library_transfer_helper/library_file_transfer.py"
-  if ! timeout 165 "$image_python" "$helper" materialize "$work/assets.zip" --expected-sha256 3a0472da04fd3ba9f986036177f294419f13be11fab40ac0c3614113a70c74a6 \
-    < "$root/bili-identity-assets-20261210.transfer.json" > "$work/materialize.log" 2>&1; then
-    printf 'Portrait and model ZIP could not be staged.\n' >&2
-    exit 5
-  fi
-  "$image_python" - "$work/assets.zip" "$assets" <<'PY'
+  archive="$root/bili-identity-face-assets.zip"
+  printf '%s  %s\n' 3a0472da04fd3ba9f986036177f294419f13be11fab40ac0c3614113a70c74a6 "$archive" | sha256sum -c -
+  "$image_python" - "$archive" "$assets" <<'PY'
 from pathlib import Path
 import shutil
 import sys
