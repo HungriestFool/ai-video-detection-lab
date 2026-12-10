@@ -1,0 +1,51 @@
+name: Stage creator-posted Goodnight Ojosama source
+on:
+  push:
+    branches: [experiment/sora2-sam-720p]
+    paths: [.github/workflows/stage-goodnight-source.yml]
+permissions:
+  contents: read
+jobs:
+  stage-goodnight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Download and verify creator's 720p release
+        run: |
+          mkdir source
+          curl --fail --location --silent --show-error --connect-timeout 15 --max-time 100 \
+            'https://video.twimg.com/amplify_video/2112024517816254464/vid/avc1/1280x720/EBbJDMSjeq1ROOtL.mp4' \
+            --output source/BV13bnE6ZEg2.mp4
+          python3 -m pip install 'av==16.0.1'
+          python3 - <<'PY'
+          import av
+          import hashlib
+          import json
+          from pathlib import Path
+          path = Path("source/BV13bnE6ZEg2.mp4")
+          with av.open(str(path)) as container:
+              video = container.streams.video[0]
+              duration = container.duration / av.time_base
+              width = video.codec_context.width
+              height = video.codec_context.height
+              assert (width, height) == (1280, 720), (width, height)
+              assert abs(duration - 118.484) < 0.5, duration
+          with path.open("rb") as handle:
+              sha = hashlib.file_digest(handle, "sha256").hexdigest()
+          receipt = {
+              "sample_id": "BV13bnE6ZEg2",
+              "bilibili_url": "https://www.bilibili.com/video/BV13bnE6ZEg2/",
+              "creator_release": "https://x.com/garylau_ai/status/2112026052533035156",
+              "duration_s": duration, "width": width, "height": height,
+              "size_bytes": path.stat().st_size, "sha256": sha,
+          }
+          receipt_text = json.dumps(receipt, sort_keys=True)
+          print(receipt_text)
+          Path("source/receipt.json").write_text(receipt_text + "\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: goodnight-creator-720p
+          path: source/
+          if-no-files-found: error
+          retention-days: 2
