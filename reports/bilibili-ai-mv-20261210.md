@@ -29,7 +29,7 @@
 - 马斯克参考为 [The Royal Society 头像](https://commons.wikimedia.org/wiki/File:Elon_Musk_Royal_Society_(crop2).jpg)，CC BY-SA 3.0，文件用作特征参考。
 - [模型与参考照片资产包](https://github.com/HungriestFool/ai-video-detection-lab/actions/runs/48563349607) 含固定 YuNet、SFace 权重和两张参考。ZIP SHA256 为 `3a0472da04fd3ba9f986036177f294419f13be11fab40ac0c3614113a70c74a6`。
 - [演示渲染器](../scripts/render_bili_identity_demo_gpu.py) 使用 ONNX Runtime CUDA，记录模型计算节点的实际提供程序，按约 10 Hz 和明显切镜时重新匹配。画面每个框显示对应参考的余弦相似度，顶部显示整段 DefakerOne2 分数。
-- [矩池云启动脚本](../scripts/launch_bili_identity_gpu.sh) 对应一区 PyTorch 2.6.0 镜像。浏览器断线前尚未提交演示 GPU 任务，也尚无标注 MP4 或双目标匹配实测。恢复后将两个脚本与当前私有资产传输描述上传到项目网盘，运行以下入口。传输描述只在私有项目网盘使用。
+- [矩池云启动脚本](../scripts/launch_bili_identity_gpu.sh) 对应一区 PyTorch 2.6.0 镜像。[任务 482257](https://www.matpool.com/user/job-list?task=482257) 已在 A2000 实例 Z9R4Or 上运行。两份源码和完整资产 ZIP 已上传项目网盘。启动脚本会在实例内校验 ZIP SHA256。
 
 ```bash
 #!/bin/bash
