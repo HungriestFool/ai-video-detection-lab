@@ -100,7 +100,7 @@ class RollingScore:
         self.new_samples = 0
         self.windows = 0
 
-    def observe(self, index, frame, is_last):
+    def observe(self, index, frame, is_last, match=None):
         timestamp = index / self.fps
         if timestamp + 1e-9 >= self.next_sample_at or is_last:
             self.samples.append((index, self.cv.cvtColor(frame, self.cv.COLOR_BGR2RGB)))
@@ -177,7 +177,8 @@ def write_jsonl(stream, record):
     stream.write(json.dumps(record, allow_nan=False) + "\n")
 
 
-def render(args, *, model_provider=None, on_progress=None, matcher_factory=FaceMatcher, overlay=draw_overlay):
+def render(args, *, model_provider=None, on_progress=None, matcher_factory=FaceMatcher,
+           overlay=draw_overlay, scorer_factory=RollingScore):
     import cv2
     import numpy as np
 
@@ -204,7 +205,7 @@ def render(args, *, model_provider=None, on_progress=None, matcher_factory=FaceM
         scorer = None
         if not args.faces_only:
             model, metadata_factory = model_provider() if model_provider else load_defaker(args)
-            scorer = RollingScore(model, args.video.resolve(), fps, cv2, np, metadata_factory)
+            scorer = scorer_factory(model, args.video.resolve(), fps, cv2, np, metadata_factory)
 
         args.outdir.mkdir(parents=True, exist_ok=False)
         partial = args.outdir / "preview.partial.mp4"
@@ -233,7 +234,7 @@ def render(args, *, model_provider=None, on_progress=None, matcher_factory=FaceM
                     matched += int(match is not None)
                     write_jsonl(faces, {"frame_index": index, "timestamp_s": index / fps, "target": match})
                     if scorer is not None:
-                        score = scorer.observe(index, frame, is_last=not has_next)
+                        score = scorer.observe(index, frame, is_last=not has_next, match=match)
                         if score is not None:
                             current_score = score
                             write_jsonl(scores, score)
