@@ -42,6 +42,13 @@ python scripts/annotate_target_video.py \
 - `scores.jsonl` 记录评分出现时间、窗口帧索引、分数、标签以及推理错误。
 - `summary.json` 汇总有效与失败窗口、匹配帧数以及模型标识。框数和视频真假率分开观察。
 
+## 实测记录
+
+- [端到端集成检查](https://github.com/HungriestFool/ai-video-detection-lab/actions/runs/48484295113/job/148939238890) 使用真实 YuNet 和 SFace，核验从 HTTP 上传到逐帧匹配、目标消失后恢复、标注视频的范围读取及窗口时间。该检查使用可控的评分测试替身。
+- [DefakerOne2 真实前向](https://github.com/HungriestFool/ai-video-detection-lab/actions/runs/48484295113/job/148939239048) 使用已核验 SHA256 的 preview 权重、CPU BF16 和由公开照片制成的短片。5/5 帧框出目标，实际最高且唯一窗口的分数为 0.268937，模型判定为 0，单窗前向约 4.96 秒，已导出标注视频。此试跑用于接口验证，未用于测量生成视频检测准确率。
+
+如当前只有 CPU，可在同一 DefakerOne2 Python 环境使用 `--device cpu --dtype bfloat16` 启动。默认配置仍面向 CUDA，实际速度随处理器、分辨率和窗口而变。
+
 ## 上游来源
 
 逐帧读图、画框和查看结果的流程参考了 [video-face-forgery-detection](https://github.com/enred233/video-face-forgery-detection/tree/389716e9970a686dfab6f0fcd789bb13ddebbed9)。其大学课程实验采用的数据集掩码和 B4 分类器属于该项目的评测实现。
