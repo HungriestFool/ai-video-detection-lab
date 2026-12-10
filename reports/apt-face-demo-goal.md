@@ -6,7 +6,7 @@
 
 | 样本 | 输入 | 素材状态 |
 | --- | --- | --- |
-| APT | 用户提供的完整 26.053 秒、1276×718 MP4 | 已从保存的原始文件重新下载。SHA256 锁定为 `041ac9ef9ee0b822a04d68889e0dd5d7fe2598d5fb79b873525b5dfaf6755d1a`。矩池云项目目录未读到该文件。 |
+| APT | 用户提供的完整 26.053 秒、1276×718 MP4 | 已上传到矩池云项目网盘，页面回显 2.81 MB。输入 SHA256 锁定为 `041ac9ef9ee0b822a04d68889e0dd5d7fe2598d5fb79b873525b5dfaf6755d1a`，运行脚本先核验完整字节。 |
 | 真人对照 | OpenAI Podcast 第一期，13:50–14:05，共 15 秒 | [OpenAI 官方视频](https://www.youtube.com/watch?v=DB9mjd-65gw&t=830s)。[对话时间戳](https://ulisten.ai/channels/openai/sam-altman-on-agi-gpt-5-and-whats-next-the-openai-podcast-ep_DB9mjd-65gw/transcript)显示 Sam 在 13:46–14:31 发言。片段尚未导出或做画面核验。 |
 
 真人录像与原有 TED 参考照来自不同场合。两条视频使用同一模型、设置和判定阈值，保留实际采样帧索引。以 2 FPS、最多 32 帧，从整条视频均匀采样未裁剪的画面。视频级分数每条只出一次，全程展示，不依赖 Sam 是否出框。
@@ -20,7 +20,7 @@
 - [ ] 重新导出演示并核对原片音轨、尺寸和时长。
 - [ ] 如使用矩池云，核验结果持久化和停机状态。
 
-此前 APT 人脸裁剪版的 13 个窗口和全片 312 帧出框记录只保留为[历史诊断](evidence/apt-face-demo-cpu.validation.json)。此前 RTX A6000 P6R4Yn 已释放，人脸裁剪复跑草稿未提交，已被这一整视频协议取代。当前原片已取回到 Windows 下载目录，内置浏览器上传返回会话路由不可用。尚无本协议下的新模型读数。
+此前 APT 人脸裁剪版的 13 个窗口和全片 312 帧出框记录只保留为[历史诊断](evidence/apt-face-demo-cpu.validation.json)。此前 RTX A6000 P6R4Yn 已释放，人脸裁剪复跑草稿未提交，已被这一整视频协议取代。2026-12-10 15:16（北京时间），矩池云正式接收 `apt-whole-video-compare-r1`（编号 `482237`，列表 ID `wjR8oL`）。选用 1 张 A4000、PyTorch 2.6.0 / CUDA 12.4。通过网盘上的 [运行脚本](../scripts/run_apt_whole_video_matpool.sh) 启动。原片先评分，随后获取和评分官方真人片段。输出根为 `/mnt/AI_Video_Lab_20261209/apt-whole-video-20261210-r1/`。目前平台显示启动中，尚无本协议下的新模型读数。
 
 ## 复现命令
 
