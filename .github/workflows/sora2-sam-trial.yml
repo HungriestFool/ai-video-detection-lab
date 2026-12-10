@@ -34,19 +34,27 @@ jobs:
           clip="$RUNNER_TEMP/sora2-sam/sora2-sam.mp4"
           curl --fail --silent --show-error --location --connect-timeout 15 \
             --max-time 120 --retry 2 --retry-max-time 180 "$source_url" -o "$clip"
-          ffprobe -v error -select_streams v:0 \
-            -show_entries stream=width,height,codec_name,avg_frame_rate,nb_frames:format=duration,size \
-            -of json "$clip" > evidence/probe.json
+          python -m pip install --quiet 'av==16.0.1'
           python - "$clip" "$source_url" <<'PY'
           import hashlib
           import json
           from pathlib import Path
           import sys
 
+          import av
+
           path = Path(sys.argv[1])
-          info = json.loads(Path("evidence/probe.json").read_text())
-          (video,) = info["streams"]
-          duration_s = float(info["format"]["duration"])
+          with av.open(str(path)) as container:
+              stream = container.streams.video[0]
+              video = dict(
+                  width=stream.codec_context.width,
+                  height=stream.codec_context.height,
+                  codec=stream.codec_context.name,
+                  fps=str(stream.average_rate),
+                  frames=stream.frames or None,
+              )
+              duration_s = float(container.duration / av.time_base)
+          info = dict(video=video, duration_s=duration_s, size_bytes=path.stat().st_size)
           if (video["width"], video["height"]) != (1280, 720) or not 130 <= duration_s <= 137:
               raise RuntimeError(f"Unexpected source media: {info}")
           with path.open("rb") as handle:
