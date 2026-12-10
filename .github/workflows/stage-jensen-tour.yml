@@ -1,0 +1,59 @@
+name: Stage the Jensen tour comparison video
+on:
+  push:
+    branches: [experiment/sora2-sam-720p]
+    paths: [.github/workflows/stage-jensen-tour.yml]
+permissions:
+  contents: read
+jobs:
+  download-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Download the public 720p copy and verify the video stream
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p media
+          source_url='https://video.twimg.com/amplify_video/2106898922635657216/vid/avc1/960x720/1vzhuBD3kDNk4R59.mp4'
+          path='media/jensen-BV1VRHr6AEZ6.mp4'
+          curl --fail --silent --show-error --location --connect-timeout 15 \
+            --max-time 65 --retry 2 --retry-max-time 105 "$source_url" -o "$path"
+          python -m pip install --quiet 'av==16.0.1'
+          python - "$path" "$source_url" <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          import sys
+
+          import av
+
+          path = Path(sys.argv[1])
+          with av.open(str(path)) as container:
+              stream = container.streams.video[0]
+              duration_s = container.duration / av.time_base
+              width, height = stream.codec_context.width, stream.codec_context.height
+              first_frame = next(container.decode(stream))
+              if (width, height) != (960, 720) or not 85 <= duration_s <= 87 or first_frame.width != width:
+                  raise RuntimeError(f"Unexpected source media: {width}x{height}, {duration_s}s")
+              info = dict(
+                  width=width, height=height, duration_s=duration_s, fps=str(stream.average_rate),
+                  frames=stream.frames or None, codec=stream.codec_context.name,
+                  size_bytes=path.stat().st_size, source_url=sys.argv[2],
+                  original_post="https://www.bilibili.com/video/BV1VRHr6AEZ6/",
+                  mirror_post="https://x.com/Bqlsj2023/status/2106899009105526922",
+              )
+          with path.open("rb") as handle:
+              info["sha256"] = hashlib.file_digest(handle, "sha256").hexdigest()
+          receipt = json.dumps(info, indent=2) + "\n"
+          path.with_suffix(".json").write_text(receipt)
+          print(receipt)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jensen-tour-720p-mp4
+          path: media
+          retention-days: 7
