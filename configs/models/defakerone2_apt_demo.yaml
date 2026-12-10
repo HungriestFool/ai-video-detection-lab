@@ -1,0 +1,23 @@
+# CPU profile for rendering the APT demo. The renderer supplies each rolling window.
+model_id: defakerone2-preview-video-only-apt-2m
+hf_repo: qcf568/DefakerOne2
+revision: 00111bb17f534a42fa66ccd07bb82390a0019174
+subfolder: preview
+dtype: bfloat16
+device: cpu
+attn_implementation: sdpa
+
+# Match the renderer's 2 FPS input sampling.
+fps: 2.0
+min_frames: 4
+max_frames: 32
+num_frames: null
+
+# Total T*H*W input budget for one inference window.
+min_video_pixels: 4096
+max_video_pixels: 2097152
+
+threshold: 0.5
+minimum_label_mass: 0.01
+strict_output: false
+seed: 20261209
