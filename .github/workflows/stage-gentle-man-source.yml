@@ -1,0 +1,51 @@
+name: Stage attributed Gentle Man source
+on:
+  push:
+    branches: [experiment/sora2-sam-720p]
+    paths: [.github/workflows/stage-gentle-man-source.yml]
+permissions:
+  contents: read
+jobs:
+  stage-gentle-man:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Download and verify repost's 720p release
+        run: |
+          mkdir source
+          curl --fail --location --silent --show-error --connect-timeout 15 --max-time 100 \
+            'https://video.twimg.com/amplify_video/2124870046484967424/vid/avc1/1280x720/T1Tjh4DQwtSOwH7V.mp4' \
+            --output source/BV1Nbny69E31.mp4
+          python3 -m pip install 'av==16.0.1'
+          python3 - <<'PY'
+          import av
+          import hashlib
+          import json
+          from pathlib import Path
+          path = Path("source/BV1Nbny69E31.mp4")
+          with av.open(str(path)) as container:
+              video = container.streams.video[0]
+              duration = container.duration / av.time_base
+              width = video.codec_context.width
+              height = video.codec_context.height
+              assert (width, height) == (1280, 720), (width, height)
+              assert abs(duration - 115.968) < 0.5, duration
+          with path.open("rb") as handle:
+              sha = hashlib.file_digest(handle, "sha256").hexdigest()
+          receipt = {
+              "sample_id": "BV1Nbny69E31",
+              "bilibili_url": "https://www.bilibili.com/video/BV1Nbny69E31/",
+              "creator_release": "https://x.com/zhousheng6688/status/2124870359732408528",
+              "duration_s": duration, "width": width, "height": height,
+              "size_bytes": path.stat().st_size, "sha256": sha,
+          }
+          receipt_text = json.dumps(receipt, sort_keys=True)
+          print(receipt_text)
+          Path("source/receipt.json").write_text(receipt_text + "\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gentle-man-attributed-720p
+          path: source/
+          if-no-files-found: error
+          retention-days: 2
