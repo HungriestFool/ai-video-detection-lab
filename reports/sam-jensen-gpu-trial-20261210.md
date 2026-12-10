@@ -1,5 +1,12 @@
 # Sam / Jensen 单片试跑记录 | 2026-12-10（北京时间）
 
+## 21:02 GPU 续跑状态（北京时间）
+
+- 20:52 分配一区 RTX 3090（24 GB，报价 ¥1.85/小时）给任务 [482248](https://www.matpool.com/user/job-list?task=482248)。核验 CUDA、BF16 张量、Python 3.12.4、Torch 2.6.0+cu124、Transformers 5.2.0 和持久模型主权重 SHA256。实例直连两个公开视频地址时均发生 SSL 连接重置，两个推理输入均缺失，退出码对应素材缺失。实例 `P4K4v5` 已回显释放。旧 A30 队列 482244 已回显终止。
+- 已将验证过的两条视频制作成一个 [输入包](https://github.com/HungriestFool/ai-video-detection-lab/actions/runs/48550579831/artifacts/16408183715)，下载步骤逐条比对 SHA256。输入包 35,663,604 字节，SHA256 `93eb2334de711377536c5f76794384e110a8dcab30aabea0db5933bec274eee9`。
+- [续跑任务 482249](https://www.matpool.com/user/job-list?task=482249) 已入队，使用网盘启动入口 `sam_jensen_gpu_r4_entry.sh`。入口先用 [转存脚本](../scripts/stage_sam_jensen_gpu_inputs.sh) 校验并写入持久输入目录，再沿用 BF16、SDPA、最多 32 帧配置，在独立 r4 输出目录评分。任务最后回显排队，尚未分配实例，暂无模型分数。
+- 复核 16 区可选 A100 时，所在区域的个人网盘没有本项目。一区保留源权重，继续从一区调度。
+
 ## 20:45 状态复核（北京时间）
 
 矩池云再次回显 A30 任务 482244 仍排队，未分配实例。项目网盘未出现 r2 推理目录，两段视频均无已核验的 DefakerOne2 分数。一区 A30、RTX A4000 和 A16 当前无可用库存。P100 有库存，现有试跑按 BF16 配置执行。新版 r3 启动器已从 GitHub 放到 `/mnt/AI_Video_Lab_20261209/sam_jensen_gpu_trial_r3.sh`，包含两段视频的下载地址与 SHA256。r3 尚未提交运行，r2 仍保留队列位置。
