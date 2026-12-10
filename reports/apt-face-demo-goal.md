@@ -1,46 +1,44 @@
-# Sam Altman 单人视频演示
+# APT 单人演示与整视频对照
 
-使用用户上传的 APT 原片及选定的 Sam 参考照导出单人演示。画面保存原片音轨、尺寸和完整时长，只为 Sam 出框。界面中的「人脸伪造率」是 DefakerOne2 对 Sam 人脸裁剪片段给出的模型分数。「匹配率」显示参考照的余弦相似度。两项均未做概率校准。
+用 DefakerOne2 preview 对每个视频做一次整视频推理。APT 输入为用户上传、未裁剪的原始 MP4。Sam 的身份识别单独计算人脸框和参考照相似度。界面展示「整段视频 · AI 检测分数」及「人脸相似度 · Sam」。检测分数是两类标签归一化后的模型输出，未经概率校准。
 
-## 完成标准
+## 对照素材
 
-- [x] 导出并复核 625 帧、1276×718、约 24 FPS 和 AAC 音轨。
-- [x] 只显示 Sam 框，匹配不充分时显示等待状态。
-- [x] 保留人脸片段原始帧索引、分数、耗时及错误。窗口在最近 4 秒内选取 4–8 个已匹配帧。
-- [x] 保存可播放 MP4、验证记录及复现命令。
-- [ ] 在矩池云 GPU 复跑同一人脸输入，验证显存证据和计费状态。
+| 样本 | 输入 | 素材状态 |
+| --- | --- | --- |
+| APT | 用户提供的完整 26.053 秒、1276×718 MP4 | 已从保存的原始文件重新下载。SHA256 锁定为 `041ac9ef9ee0b822a04d68889e0dd5d7fe2598d5fb79b873525b5dfaf6755d1a`。矩池云项目目录未读到该文件。 |
+| 真人对照 | OpenAI Podcast 第一期，13:50–14:05，共 15 秒 | [OpenAI 官方视频](https://www.youtube.com/watch?v=DB9mjd-65gw&t=830s)。[对话时间戳](https://ulisten.ai/channels/openai/sam-altman-on-agi-gpt-5-and-whats-next-the-openai-podcast-ep_DB9mjd-65gw/transcript)显示 Sam 在 13:46–14:31 发言。片段尚未导出或做画面核验。 |
 
-## 2026-12-10 实测
+真人录像与原有 TED 参考照来自不同场合。两条视频使用同一模型、设置和判定阈值，保留实际采样帧索引。以 2 FPS、最多 32 帧，从整条视频均匀采样未裁剪的画面。视频级分数每条只出一次，全程展示，不依赖 Sam 是否出框。
 
-| 项目 | CPU 验证 |
-| --- | --- |
-| 导出 | 26.053 秒、625 帧、1276×718、AAC |
-| Sam 匹配 | 312 / 625 帧 |
-| 人脸模型窗口 | 13 成功，0 错误 |
-| 模型分数范围 | 0.003173–0.320817 |
-| 以 0.5 作演示阈值 | 0 / 13 窗口达到 |
-| 模型窗口耗时 | 中位 3.994 秒，累计 51.015 秒 |
+## 当前状态
 
-逐窗读数和视频核验结果见 [验证 JSON](evidence/apt-face-demo-cpu.validation.json)。这轮使用 320×320 人脸裁剪，和整段视频基线的输入协议不同。
+- [x] 重用正式评测的整视频前向，更新演示和验证器。验证器核对原始视频哈希、采样首尾、视频帧数及唯一一次整视频评分。
+- [x] 固定一条独立真人对照来源和 15 秒时间区间。
+- [ ] 验证原片及真人片段在执行环境可读取。
+- [ ] 在相同 DefakerOne2 配置下跑两条视频，保存评分、帧索引、两条文件哈希和运行记录。
+- [ ] 重新导出演示并核对原片音轨、尺寸和时长。
+- [ ] 如使用矩池云，核验结果持久化和停机状态。
 
-## 复现
+此前 APT 人脸裁剪版的 13 个窗口和全片 312 帧出框记录只保留为[历史诊断](evidence/apt-face-demo-cpu.validation.json)。此前 RTX A6000 P6R4Yn 已释放，人脸裁剪复跑草稿未提交，已被这一整视频协议取代。当前原片已取回到 Windows 下载目录，内置浏览器上传返回会话路由不可用。尚无本协议下的新模型读数。
 
-使用已校验的 DefakerOne2 preview 权重、Sam 的 TED 2025 参考照、Dario 的 Anthropic 参考照、一个含简体中文的 Noto Sans CJK 字体及原片。Dario 参考照仅用于区分另一张脸。运行环境为 Python 3.12、Torch 2.9.0+cpu、TorchVision 0.24.0+cpu、Transformers 5.2.0、OpenCV headless 4.12.0.88、PyAV 16.0.1、Pillow 11.3.0 及 FFmpeg 7.1.6。
+## 复现命令
+
+将 OpenAI 发布的原始录像保存为 `openai-ep1.mp4`。在项目根目录用已校验的原片和 DefakerOne2 preview 权重运行：
 
 ```bash
-python scripts/fetch_demo_face_models.py --outdir artifacts/models/target-face
-OMP_NUM_THREADS=6 MKL_NUM_THREADS=6 python scripts/render_apt_face_demo.py \
-  --device cpu --video input.mp4 --sam sam.jpg --dario dario.jpg \
-  --assets artifacts/models/target-face --font apt-face-labels.otf \
-  --defaker-model /path/to/verified/defakerone2/preview \
-  --defaker-config configs/models/defakerone2_apt_demo.yaml --outdir apt-face-cpu
-python scripts/verify_apt_face_demo.py apt-face-cpu input.mp4
+mkdir -p apt-whole-video-pair
+ffmpeg -nostdin -n -ss 00:13:50 -i openai-ep1.mp4 -t 15 -map 0:v:0 -map '0:a:0?' \
+  -c:v libx264 -crf 18 -c:a aac apt-whole-video-pair/sam-real-15s.mp4
+printf '%s\n' \
+  '{"sample_id":"apt-full","dataset":"sam_demo","path":"apt-original.mp4"}' \
+  '{"sample_id":"sam-real-15s","dataset":"sam_demo","path":"apt-whole-video-pair/sam-real-15s.mp4","label":0}' \
+  > apt-whole-video-pair/manifest.jsonl
+sha256sum apt-original.mp4 openai-ep1.mp4 apt-whole-video-pair/sam-real-15s.mp4
+python src/aidetect/models/defakerone2.py --manifest apt-whole-video-pair/manifest.jsonl \
+  --data-root . --config configs/models/defakerone2_16gb.yaml \
+  --model-path /path/to/verified/defakerone2/preview \
+  --output apt-whole-video-pair/whole-video-scores.jsonl
 ```
 
-`faces.jsonl` 记录逐帧框与相似度，`scores.jsonl` 记录实际前向的时间区间和分数，`summary.json` 记录运行摘要。原片 SHA256 为 `041ac9ef9ee0b822a04d68889e0dd5d7fe2598d5fb79b873525b5dfaf6755d1a`。
-
-## 矩池云
-
-交互实例 RTX A6000 P6R4Yn 的网页终端被浏览器拦截，SSH 主机名解析失败。已执行暂停，平台实例列表显示「已释放」。离线任务 `apt-sam-face-defaker-gpu` 已在网页填好，尚未提交。精简包 `apt-face-demo-lite-20261210.zip` 显示传输 100%，网盘尚未报告完成，刷新后仍无文件条目。
-
-确认精简包落盘后，离线任务先校验包和 NAS 权重 SHA256，再在 CUDA 上用已验证的逐帧人脸框与原片复现裁剪并前向。输出预期位于 `/mnt/AI_Video_Lab_20261209/apt-face-demo-20261210/gpu-face-cache/scores.jsonl`。将 GPU 逐窗帧索引和分数与 CPU 记录核对后，再导出 GPU 分数版本并核对停机。
+演示导出入口为 `scripts/render_apt_face_demo.py`，默认采用正式的 16GB 模型配置。其参数包括 `--video`、两张已选参考照 `--sam` 和 `--dario`、YuNet/SFace 权重目录 `--assets`、完整简体中文字体 `--font`、`--defaker-model`、`--device` 和 `--outdir`。Dario 参考照用于区分原片另一张脸。最终用 `python scripts/verify_apt_face_demo.py <输出目录> <原片 MP4>` 核对视频、音轨和整视频评分记录。
