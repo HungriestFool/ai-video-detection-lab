@@ -111,4 +111,4 @@ RTX 3090 共输出 126 条有效 DefakerOne2 分段记录，逐条核验窗口�
 - `Goodnight_Ojosama_Jensen_Musk_DualBars_720p.mp4` · `f43fe24b8b02ef3c6d2b5c0e0f6cf28e1ba210f9f1b3802ff1fab8b8abc4719b`
 - `Uptown_Funk_Jensen_Musk_DualBars_720p.mp4` · `078cef3d2df88806601c1740e2ce58edce5868d3af7fddfaadfd29d178370c1f`
 
-[成片与证据目录](https://www.matpool.com/user/matbox?path=%2FAI_Video_Lab_20261209%2Fbili-identity-demo-20261211-r7%2F) 包含两个新版 MP4、逐窗口记录、两种人物预览、`verified-video-summary.txt` 和 `gpu-proof.txt`。矩池云实例 [PVJkQE](https://www.matpool.com/user/node-list?keywords=PVJkQE) 的清理状态以平台实例页为准。
+[成片与证据目录](https://www.matpool.com/user/matbox?path=%2FAI_Video_Lab_20261209%2Fbili-identity-demo-20261211-r7%2F) 包含两个新版 MP4、逐窗口记录、两种人物预览、`verified-video-summary.txt` 和 `gpu-proof.txt`。矩池云在北京时间约 01:49 确认实例 [PVJkQE 已释放](https://www.matpool.com/user/node-list?keywords=PVJkQE)。
