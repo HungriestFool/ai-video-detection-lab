@@ -35,7 +35,7 @@
 |---|---|---|
 | [482257](https://www.matpool.com/user/job-list?task=482257) | GPU 启动通过，NAS ZIP 校验失败，未做模型前向 | Z9R4Or 已释放 |
 | [482258](https://www.matpool.com/user/job-list?task=482258) | YuNet 通过校验，SFace 的 GitHub 公开文件传输读取超时 | qK4YBn 已释放 |
-| [482259](https://www.matpool.com/user/job-list?task=482259) | 已投同哈希的 OpenCV 官方 Hugging Face 来源，暂未读回输出 | Z7a47K 已释放 |
+| [482259](https://www.matpool.com/user/job-list?task=482259) | 已读回 A2000 CUDA 通过；Hugging Face 下载 SFace 时返回 Errno 99，未进入推理 | Z7a47K 已释放 |
 
 [第三轮启动器](../scripts/launch_bili_identity_gpu_verified_assets_r3.sh) 支持从私有网盘中的公共资产分片重组 ZIP，并校验原始文件 SHA256。网盘备用分片队列卡住后已停止。两条人脸演示尚无 GPU 验证及成片。
 
@@ -48,3 +48,14 @@ bash /mnt/AI_Video_Lab_20261209/launch_bili_identity_gpu_r1.sh
 检查 `bili-identity-demo-20261210-r1-state/exit-code.txt`、输出目录中 `gpu-proof.txt`、每段 MP4 与 `verified-video-summary.txt`。预期输出 `Goodnight_Ojosama_Jensen_Musk_720p.mp4` 与 `Uptown_Funk_Jensen_Musk_720p.mp4`。验证出片后检查平台实际释放状态。
 
 [上线前检查](https://github.com/HungriestFool/ai-video-detection-lab/actions/runs/48564922924) 已通过，覆盖 Python 和 Bash 语法以及两条已实测视频的来源证据。编译检查不执行模型前向。
+
+## 权重保留
+
+统一使用持久网盘 `/mnt/AI_Video_Lab_20261209` 保存模型。新权重在实例 SSD 下载或接收后，先校验大小与 SHA256，再写持久目录并重新校验。推理直接引用已验证的持久路径。释放实例前核对持久副本和结果收据。
+
+| 权重 | 持久网盘相对路径 | 当前证据 |
+|---|---|---|
+| DefakerOne2 preview | `artifacts/models-ms/20261209-ms-03/defakerone2/` | 九个文件已校验，主权重 4,426,558,864 字节 |
+| Native-Scale 720p | `artifacts/models/native_scale_sharded/` | 标准分片、索引和转换收据已校验 |
+| YuNet | `bili-identity-assets-20261210/face_detection_yunet_2023mar.onnx` | GPU 任务校验通过，文件仍可见 |
+| SFace | `bili-identity-assets-20261210/face_recognition_sface_2021dec.onnx` | 待持久化。网盘目前只见未完成的 `.part`。应核对 38,696,353 字节和 `0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79` |
