@@ -77,10 +77,10 @@ fi
 export DEFAKER_PYTHON DEFAKER_VENV="$work/defaker"
 (
   set -e
-  if [[ -n "${AIV_BILI_INPUT_RECEIPT:-}" ]]; then
+  if [[ -n "${AIV_BILI_INPUT_DIR:-}" ]]; then
     for clip in "$@"; do
       id="${clip%%:*}"
-      source="$(dirname "$AIV_BILI_INPUT_RECEIPT")/$id.mp4"
+      source="$AIV_BILI_INPUT_DIR/$id.mp4"
       if [[ -s "$source" ]]; then
         cp "$source" "$work/$id.mp4"
         printf 'downloaded\n' > "$out/$id-download-status.txt"
@@ -162,9 +162,9 @@ def validate_download(bvid, expected_seconds):
         raise ValueError("the media has no usable video dimensions")
     with source.open("rb") as handle:
         metadata["sha256"] = hashlib.file_digest(handle, "sha256").hexdigest()
-    creator_receipt = os.environ.get("AIV_BILI_INPUT_RECEIPT")
-    if creator_receipt:
-        original = json.loads(Path(creator_receipt).read_text())
+    creator_dir = os.environ.get("AIV_BILI_INPUT_DIR")
+    if creator_dir:
+        original = json.loads((Path(creator_dir) / f"{bvid}.receipt.json").read_text())
         if (
             original["sample_id"] != bvid
             or original["sha256"] != metadata["sha256"]
@@ -195,7 +195,7 @@ with (out / "manifest.jsonl").open("w") as manifest, (
         bvid, expected = clip.split(":")
         try:
             metadata = validate_download(bvid, int(expected))
-        except (OSError, ValueError, IndexError, TypeError) as error:
+        except (OSError, ValueError, IndexError, KeyError, TypeError) as error:
             receipts.write(json.dumps({"sample_id": bvid, "error": str(error)}) + "\n")
             continue
         receipts.write(json.dumps(metadata) + "\n")
