@@ -38,3 +38,5 @@ bash /mnt/AI_Video_Lab_20261209/launch_bili_identity_gpu_r1.sh
 ```
 
 检查 `bili-identity-demo-20261210-r1-state/exit-code.txt`、输出目录中 `gpu-proof.txt`、每段 MP4 与 `verified-video-summary.txt`。预期输出 `Goodnight_Ojosama_Jensen_Musk_720p.mp4` 与 `Uptown_Funk_Jensen_Musk_720p.mp4`。验证出片后检查平台实际释放状态。
+
+[上线前检查](https://github.com/HungriestFool/ai-video-detection-lab/actions/runs/48564922924) 已通过，覆盖 Python 和 Bash 语法以及两条已实测视频的来源证据。编译检查不执行模型前向。
