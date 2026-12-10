@@ -1,5 +1,6 @@
 name: Target-face demo smoke
 on:
+  workflow_dispatch:
   push:
     branches: [verify-target-face-demo]
 permissions:
