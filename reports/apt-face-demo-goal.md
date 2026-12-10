@@ -20,7 +20,7 @@
 - [ ] 重新导出演示并核对原片音轨、尺寸和时长。
 - [ ] 如使用矩池云，核验结果持久化和停机状态。
 
-此前 APT 人脸裁剪版的 13 个窗口和全片 312 帧出框记录只保留为[历史诊断](evidence/apt-face-demo-cpu.validation.json)。此前 RTX A6000 P6R4Yn 已释放，人脸裁剪复跑草稿未提交，已被这一整视频协议取代。2026-12-10 15:16（北京时间），矩池云正式接收 `apt-whole-video-compare-r1`（编号 `482237`，列表 ID `wjR8oL`）。选用 1 张 A4000、PyTorch 2.6.0 / CUDA 12.4。通过网盘上的 [运行脚本](../scripts/run_apt_whole_video_matpool.sh) 启动。原片先评分，随后获取和评分官方真人片段。输出根为 `/mnt/AI_Video_Lab_20261209/apt-whole-video-20261210-r1/`。目前平台显示启动中，尚无本协议下的新模型读数。
+此前 APT 人脸裁剪版的 13 个窗口和全片 312 帧出框记录只保留为[历史诊断](evidence/apt-face-demo-cpu.validation.json)。此前 RTX A6000 P6R4Yn 已释放，人脸裁剪复跑草稿未提交，已被这一整视频协议取代。2026-12-10 15:16（北京时间），矩池云正式接收 `apt-whole-video-compare-r1`（编号 `482237`，列表 ID `wjR8oL`）。选用 1 张 A4000、PyTorch 2.6.0 / CUDA 12.4。通过网盘上的 [运行脚本](../scripts/run_apt_whole_video_matpool.sh) 启动。原片先评分，随后获取和评分官方真人片段。输出根为 `/mnt/AI_Video_Lab_20261209/apt-whole-video-20261210-r1/`。平台已分配实际实例 `qgy60l`，最后读到任务运行中。已下载原始启动日志，其中原片及其实例副本、r4 源码包和 DefakerOne2 主权重均通过 SHA256，实际环境报告 `Torch 2.6.0+cu124`、`TorchVision 0.21.0+cu124`、`NVIDIA RTX A4000`。内置浏览器随后断开，无法读回 `apt-scores.jsonl`、`real-scores.jsonl` 或 `exit-code.txt`，也未核验平台停机。启动器内设 13 分钟命令期限。恢复后先看任务 `482237` 和关联实例 `qgy60l`，再读该运行目录的现有结果。
 
 ## 复现命令
 
