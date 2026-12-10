@@ -1,0 +1,215 @@
+{
+  "device": "cpu",
+  "source_frames": 625,
+  "matched_frames": 312,
+  "score_range": [
+    0.0031729677128410566,
+    0.3208167595617212
+  ],
+  "score_windows": 13,
+  "windows_at_or_above_0_5": 0,
+  "median_window_latency_s": 3.9935601329998462,
+  "total_inference_s": 51.01454887499858,
+  "peak_allocated_gpu_gib": 0,
+  "duration_s": 26.052993,
+  "video_stream": {
+    "codec_name": "h264",
+    "codec_type": "video",
+    "width": 1276,
+    "height": 718,
+    "r_frame_rate": "625009/26042",
+    "nb_frames": "625"
+  },
+  "sound": "aac",
+  "size_bytes": 4368596,
+  "window_readouts": [
+    {
+      "timestamp_s": 2.0416634,
+      "frame_indices": [
+        0,
+        21,
+        25,
+        49
+      ],
+      "score_fake": 0.14804705899952664,
+      "latency_s": 3.493385168999339,
+      "warnings": []
+    },
+    {
+      "timestamp_s": 4.0416602,
+      "frame_indices": [
+        21,
+        25,
+        60,
+        61,
+        82,
+        89,
+        97
+      ],
+      "score_fake": 0.060087819815115476,
+      "latency_s": 4.787689974999921,
+      "warnings": []
+    },
+    {
+      "timestamp_s": 6.041657,
+      "frame_indices": [
+        60,
+        61,
+        82,
+        89,
+        101,
+        110,
+        132,
+        134
+      ],
+      "score_fake": 0.017987069137315376,
+      "latency_s": 4.794324831000267,
+      "warnings": []
+    },
+    {
+      "timestamp_s": 8.041653799999999,
+      "frame_indices": [
+        110,
+        132,
+        134,
+        152,
+        157,
+        177,
+        187,
+        193
+      ],
+      "score_fake": 0.04742727302042149,
+      "latency_s": 4.626290094000069,
+      "warnings": []
+    },
+    {
+      "timestamp_s": 10.041650599999999,
+      "frame_indices": [
+        152,
+        157,
+        177,
+        187,
+        193,
+        211,
+        228,
+        232
+      ],
+      "score_fake": 0.18242665511033307,
+      "latency_s": 4.390301542999623,
+      "warnings": []
+    },
+    {
+      "timestamp_s": 12.041647399999999,
+      "frame_indices": [
+        193,
+        211,
+        228,
+        232,
+        263,
+        268
+      ],
+      "score_fake": 0.0031729677128410566,
+      "latency_s": 3.7494470450001245,
+      "warnings": []
+    },
+    {
+      "timestamp_s": 14.041644199999999,
+      "frame_indices": [
+        263,
+        268,
+        310,
+        313,
+        330
+      ],
+      "score_fake": 0.004070512874736589,
+      "latency_s": 3.4026560249994873,
+      "warnings": []
+    },
+    {
+      "timestamp_s": 16.041641,
+      "frame_indices": [
+        310,
+        313,
+        330,
+        345,
+        371,
+        375
+      ],
+      "score_fake": 0.00857802940528893,
+      "latency_s": 3.702701187999992,
+      "warnings": []
+    },
+    {
+      "timestamp_s": 18.0416378,
+      "frame_indices": [
+        345,
+        371,
+        375,
+        396,
+        408,
+        410,
+        431,
+        433
+      ],
+      "score_fake": 0.01798718898256724,
+      "latency_s": 4.123799252000026,
+      "warnings": []
+    },
+    {
+      "timestamp_s": 20.0416346,
+      "frame_indices": [
+        396,
+        408,
+        410,
+        431,
+        434,
+        454,
+        458
+      ],
+      "score_fake": 0.3208167595617212,
+      "latency_s": 4.5050599950000105,
+      "warnings": []
+    },
+    {
+      "timestamp_s": 22.0416314,
+      "frame_indices": [
+        434,
+        454,
+        458,
+        508
+      ],
+      "score_fake": 0.010987393020828523,
+      "latency_s": 2.201351087999683,
+      "warnings": []
+    },
+    {
+      "timestamp_s": 24.041628199999998,
+      "frame_indices": [
+        508,
+        534,
+        547,
+        558,
+        570
+      ],
+      "score_fake": 0.04742719621388977,
+      "latency_s": 3.2439825370001927,
+      "warnings": []
+    },
+    {
+      "timestamp_s": 25.999958399999997,
+      "frame_indices": [
+        534,
+        547,
+        558,
+        570,
+        578,
+        600,
+        612,
+        614
+      ],
+      "score_fake": 0.006693301506485155,
+      "latency_s": 3.9935601329998462,
+      "warnings": []
+    }
+  ]
+}
