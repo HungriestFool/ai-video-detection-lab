@@ -57,22 +57,25 @@ mkdir "$out"
 stage_excerpt() {
   export DEFAKER_VENV=""
   local ffmpeg source_file="$media_source"
-  if ! ffmpeg="$(command -v ffmpeg)"; then
+  if [[ "$media_source" != https://* ]] && ! ffmpeg="$(command -v ffmpeg)"; then
     "$image_python" -m venv --system-site-packages "$work/media"
     timeout 150 "$work/media/bin/python" -m pip install --only-binary=:all: --no-deps 'imageio-ffmpeg==0.6.0'
     ffmpeg="$("$work/media/bin/python" -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')"
   fi
   if [[ "$media_source" = https://* ]]; then
-    source_file="$work/publisher-source.mp4"
-    curl --fail --location --connect-timeout 15 --speed-time 40 --speed-limit 32768 \
-      --max-time 450 --retry 2 --retry-max-time 540 --progress-bar \
-      "$media_source" -o "$source_file"
-  fi
-  timeout 180 "$ffmpeg" -nostdin -v error -xerror -y \
+    "$image_python" -m venv --system-site-packages "$work/ranged-media"
+    timeout 185 "$work/ranged-media/bin/python" -m pip install --only-binary=:all: --no-deps \
+      'av==16.0.1' 'imageio-ffmpeg==0.6.0'
+    timeout 550 "$work/ranged-media/bin/python" "$root/stage_real_control_range.py" \
+      "$media_source" "$start" "$duration" "$work" "$out/official-input.part.mp4" \
+      "$state/range-receipt.txt"
+  else
+    timeout 180 "$ffmpeg" -nostdin -v error -xerror -y \
     -ss "$start" -i "$source_file" -t "$duration" -map 0:v:0 -map 0:a:0 \
     -vf "scale=1280:720:flags=lanczos,setsar=1" -c:v libx264 -threads 4 \
     -preset veryfast -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart \
     "$out/official-input.part.mp4"
+  fi
   mv "$out/official-input.part.mp4" "$out/official-input.mp4"
   sha256sum "$out/official-input.mp4" > "$state/excerpt-sha256.txt"
 }
