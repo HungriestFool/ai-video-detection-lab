@@ -122,6 +122,12 @@ RTX 3090 共输出 126 条有效 DefakerOne2 分段记录，逐条核验窗口�
 | [482281](https://www.matpool.com/user/job-list?task=482281) | 用户更新范围后取消，qMmlGy 已释放 |
 | [482282](https://www.matpool.com/user/job-list?task=482282) | CUDA 版 ONNX Runtime 的 291.5 MB 安装包已下载，继续下载 OpenCV 时到达 150 秒期限，脚本退出码 124，PYblae 已释放 |
 | [482283](https://www.matpool.com/user/job-list?task=482283) | FFmpeg 直接读取官方 HTTPS MP4 时发生段错误，任务停止，PRDlpO 已释放 |
-| [482284](https://www.matpool.com/user/job-list?task=482284) | 已提交 50 秒起点、30 秒时长的任务。使用 curl 下载公开媒体到实例 SSD，再用 FFmpeg 读取本地文件。最后观察到排队，随后浏览器连接中断，尚无已读回的成片、推理或释放证据 |
+| [482284](https://www.matpool.com/user/job-list?task=482284) | 已提交 50 秒起点、30 秒时长的任务。使用 curl 下载公开媒体到实例 SSD，再用 FFmpeg 读取本地文件。整文件 981,076,895 字节，两次下载分别在取得约 169.9 MB 和 129.0 MB 后超时，退出码 28。w0GB7Q 已释放 |
+
+| [482286](https://www.matpool.com/user/job-list?task=482286) | 媒体服务器返回 HTTP 403，字节范围读取停止。wyme6m 已释放 |
+| [482287](https://www.matpool.com/user/job-list?task=482287) | 普通顺序下载已读到前置索引并向编码器送入超过 40 MB，随后字体下载超时且软件源找不到备用包，退出码 100。q38QNe 已释放 |
+| [482288](https://www.matpool.com/user/job-list?task=482288) | 顺序裁剪与 GPU 环境安装并行，原声剪辑通过校验并落盘后，才等待安装结果、加载字体并开始推理。已分配 q1Ebz2，结果待核验 |
+
+[最新续跑输出](https://www.matpool.com/user/matbox?path=%2FAI_Video_Lab_20261209%2Freal-control-20261211-r7%2F) 和 [状态目录](https://www.matpool.com/user/matbox?path=%2FAI_Video_Lab_20261209%2Freal-control-20261211-r7-state%2F) 在一区网盘。当前 [普通下载裁剪脚本](../scripts/stage_real_control_stream.py) 对输出视频流和音轨分别检查时长。
 
 [正式尝试的网盘输出目录](https://www.matpool.com/user/matbox?path=%2FAI_Video_Lab_20261209%2Freal-control-20261211-r4%2F) 期望写入 `official-input.mp4`、标注版 MP4、逐窗口日志、`gpu-proof.txt` 和 `real-control-summary.txt`。先读回这些证据以及 `real-control-20261211-r4-state/` 的 `excerpt.log`、`runner.log` 和 `exit-code.txt`，核对平台实例状态。复现由 [启动器](../scripts/launch_real_control_gpu.sh) 加 [处理脚本](../scripts/run_real_control_gpu.py) 与已部署的两个渲染模块执行。两脚本以仓库文件名上传至项目网盘根后，传入新的运行 ID、可选输入、裁剪起点和时长。
