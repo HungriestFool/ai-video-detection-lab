@@ -126,8 +126,10 @@ RTX 3090 共输出 126 条有效 DefakerOne2 分段记录，逐条核验窗口�
 
 | [482286](https://www.matpool.com/user/job-list?task=482286) | 媒体服务器返回 HTTP 403，字节范围读取停止。wyme6m 已释放 |
 | [482287](https://www.matpool.com/user/job-list?task=482287) | 普通顺序下载已读到前置索引并向编码器送入超过 40 MB，随后字体下载超时且软件源找不到备用包，退出码 100。q38QNe 已释放 |
-| [482288](https://www.matpool.com/user/job-list?task=482288) | 顺序裁剪与 GPU 环境安装并行，原声剪辑通过校验并落盘后，才等待安装结果、加载字体并开始推理。已分配 q1Ebz2，结果待核验 |
+| [482288](https://www.matpool.com/user/job-list?task=482288) | 顺序裁剪与 GPU 环境安装并行，原声剪辑通过校验并落盘后，才等待安装结果、加载字体并开始推理。超 40 MB 后触发 32,768 字节/秒的低速停止条件，输出未满足 30 秒，退出码 1，q1Ebz2 已释放 |
 
-[最新续跑输出](https://www.matpool.com/user/matbox?path=%2FAI_Video_Lab_20261209%2Freal-control-20261211-r7%2F) 和 [状态目录](https://www.matpool.com/user/matbox?path=%2FAI_Video_Lab_20261209%2Freal-control-20261211-r7-state%2F) 在一区网盘。当前 [普通下载裁剪脚本](../scripts/stage_real_control_stream.py) 对输出视频流和音轨分别检查时长。
+| [482289](https://www.matpool.com/user/job-list?task=482289) | 移除最低下载速率条件，停止于足以出片的约 62.39 MB。原声版已写入网盘并交付，视频与音轨各 30.000 秒，1280×720、60 FPS。实例 w2oz2x 上的检测结果待核验 |
+
+[最新续跑输出](https://www.matpool.com/user/matbox?path=%2FAI_Video_Lab_20261209%2Freal-control-20261211-r8%2F) 和 [状态目录](https://www.matpool.com/user/matbox?path=%2FAI_Video_Lab_20261209%2Freal-control-20261211-r8-state%2F) 在一区网盘。当前 [普通下载裁剪脚本](../scripts/stage_real_control_stream.py) 对输出视频流和音轨分别检查时长。
 
 [正式尝试的网盘输出目录](https://www.matpool.com/user/matbox?path=%2FAI_Video_Lab_20261209%2Freal-control-20261211-r4%2F) 期望写入 `official-input.mp4`、标注版 MP4、逐窗口日志、`gpu-proof.txt` 和 `real-control-summary.txt`。先读回这些证据以及 `real-control-20261211-r4-state/` 的 `excerpt.log`、`runner.log` 和 `exit-code.txt`，核对平台实例状态。复现由 [启动器](../scripts/launch_real_control_gpu.sh) 加 [处理脚本](../scripts/run_real_control_gpu.py) 与已部署的两个渲染模块执行。两脚本以仓库文件名上传至项目网盘根后，传入新的运行 ID、可选输入、裁剪起点和时长。
