@@ -112,3 +112,16 @@ RTX 3090 共输出 126 条有效 DefakerOne2 分段记录，逐条核验窗口�
 - `Uptown_Funk_Jensen_Musk_DualBars_720p.mp4` · `078cef3d2df88806601c1740e2ce58edce5868d3af7fddfaadfd29d178370c1f`
 
 [成片与证据目录](https://www.matpool.com/user/matbox?path=%2FAI_Video_Lab_20261209%2Fbili-identity-demo-20261211-r7%2F) 包含两个新版 MP4、逐窗口记录、两种人物预览、`verified-video-summary.txt` 和 `gpu-proof.txt`。矩池云在北京时间约 01:49 确认实例 [PVJkQE 已释放](https://www.matpool.com/user/node-list?keywords=PVJkQE)。
+
+## NVIDIA 真人对照
+
+来源为 [NVIDIA Newsroom 的 GTC 华盛顿现场录像](https://nvidianews.nvidia.com/file/nvidia-ceo-jensen-huang-gtc-dc-appearance)。浏览器确认发布方播放器输出 1920×1080，约 00:55 有黄仁勋正脸近景，约 01:19 切至舞台全景。正式任务按用户指定截取 00:50–01:20，保留讲话原声。真值来自素材出处。单片包含整段截取区间的 DefakerOne2 分数、同协议的逐窗口分数和重新推理的人脸匹配结果。
+
+| 尝试 | 已核对状态 |
+|---|---|
+| [482281](https://www.matpool.com/user/job-list?task=482281) | 用户更新范围后取消，qMmlGy 已释放 |
+| [482282](https://www.matpool.com/user/job-list?task=482282) | CUDA 版 ONNX Runtime 的 291.5 MB 安装包已下载，继续下载 OpenCV 时到达 150 秒期限，脚本退出码 124，PYblae 已释放 |
+| [482283](https://www.matpool.com/user/job-list?task=482283) | FFmpeg 直接读取官方 HTTPS MP4 时发生段错误，任务停止，PRDlpO 已释放 |
+| [482284](https://www.matpool.com/user/job-list?task=482284) | 已提交 50 秒起点、30 秒时长的任务。使用 curl 下载公开媒体到实例 SSD，再用 FFmpeg 读取本地文件。最后观察到排队，随后浏览器连接中断，尚无已读回的成片、推理或释放证据 |
+
+[正式尝试的网盘输出目录](https://www.matpool.com/user/matbox?path=%2FAI_Video_Lab_20261209%2Freal-control-20261211-r4%2F) 期望写入 `official-input.mp4`、标注版 MP4、逐窗口日志、`gpu-proof.txt` 和 `real-control-summary.txt`。先读回这些证据以及 `real-control-20261211-r4-state/` 的 `excerpt.log`、`runner.log` 和 `exit-code.txt`，核对平台实例状态。复现由 [启动器](../scripts/launch_real_control_gpu.sh) 加 [处理脚本](../scripts/run_real_control_gpu.py) 与已部署的两个渲染模块执行。两脚本以仓库文件名上传至项目网盘根后，传入新的运行 ID、可选输入、裁剪起点和时长。
