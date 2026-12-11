@@ -66,7 +66,7 @@ stage_excerpt() {
     "$image_python" -m venv --system-site-packages "$work/sequential-media"
     timeout 185 "$work/sequential-media/bin/python" -m pip install --only-binary=:all: --no-deps \
       'av==16.0.1' 'imageio-ffmpeg==0.6.0'
-    timeout 1700 "$work/sequential-media/bin/python" "$root/stage_real_control_stream.py" \
+    timeout 3420 "$work/sequential-media/bin/python" "$root/stage_real_control_stream.py" \
       "$media_source" "$start" "$duration" "$out/official-input.part.mp4" \
       "$state/stream-receipt.txt"
   else
