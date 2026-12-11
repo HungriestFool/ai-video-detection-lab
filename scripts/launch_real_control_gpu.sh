@@ -66,7 +66,7 @@ stage_excerpt() {
     "$image_python" -m venv --system-site-packages "$work/sequential-media"
     timeout 185 "$work/sequential-media/bin/python" -m pip install --only-binary=:all: --no-deps \
       'av==16.0.1' 'imageio-ffmpeg==0.6.0'
-    timeout 720 "$work/sequential-media/bin/python" "$root/stage_real_control_stream.py" \
+    timeout 1700 "$work/sequential-media/bin/python" "$root/stage_real_control_stream.py" \
       "$media_source" "$start" "$duration" "$out/official-input.part.mp4" \
       "$state/stream-receipt.txt"
   else
@@ -82,10 +82,16 @@ stage_excerpt() {
 stage_excerpt > "$state/excerpt.log" 2>&1 &
 excerpt_pid=$!
 export DEFAKER_PYTHON="$image_python" DEFAKER_VENV="$work/defaker"
-timeout 245 bash scripts/setup_defakerone2.sh
 py="$DEFAKER_VENV/bin/python"
-timeout 540 "$py" -m pip install --timeout 45 --retries 3 --only-binary=:all: \
-  'imageio-ffmpeg==0.6.0' 'onnxruntime-gpu==1.20.2' 'opencv-python-headless==4.12.0.88'
+(
+  timeout 245 bash scripts/setup_defakerone2.sh
+  timeout 540 "$py" -m pip install --timeout 45 --retries 3 --only-binary=:all: \
+    'imageio-ffmpeg==0.6.0' 'onnxruntime-gpu==1.20.2' 'opencv-python-headless==4.12.0.88'
+) &
+environment_pid=$!
+wait "$excerpt_pid"
+phase excerpt_ready
+wait "$environment_pid"
 
 phase verifying_assets
 wait "$weight_check_pid"
@@ -96,9 +102,9 @@ if [[ -s "$system_font" ]]; then
 else
   url_path=notofonts/noto-cjk
   file_path=Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf
-  if ! curl --fail --location --silent --show-error --connect-timeout 8 --max-time 45 \
+  if ! curl --fail --location --silent --show-error --connect-timeout 10 --max-time 180 \
       "https://cdn.jsdelivr.net/gh/$url_path@Sans2.004/$file_path" -o "$font"; then
-    if ! curl --fail --location --silent --show-error --connect-timeout 8 --max-time 45 \
+    if ! curl --fail --location --silent --show-error --connect-timeout 10 --max-time 180 \
         "https://raw.githubusercontent.com/$url_path/Sans2.004/$file_path" -o "$font"; then
       (
         cd "$work"
@@ -124,7 +130,6 @@ PY
 )"
 export LD_LIBRARY_PATH="$cuda_libs:${LD_LIBRARY_PATH:-}"
 
-wait "$excerpt_pid"
 phase scoring_and_rendering
 export PYTHONPATH="$work/code/src"
 timeout 600 "$py" "$root/run_real_control_gpu.py" --staged-excerpt \

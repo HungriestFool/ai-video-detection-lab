@@ -56,7 +56,7 @@ def trim(url, start, duration, output):
     source = subprocess.Popen([
         "curl", "--fail", "--location", "--silent", "--show-error",
         "--connect-timeout", "15", "--speed-time", "60", "--speed-limit", "32768",
-        "--max-time", "650", url,
+        "--max-time", "1620", url,
     ], stdout=subprocess.PIPE)
     encoder = None
     count = 0
