@@ -63,12 +63,12 @@ stage_excerpt() {
     ffmpeg="$("$work/media/bin/python" -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')"
   fi
   if [[ "$media_source" = https://* ]]; then
-    "$image_python" -m venv --system-site-packages "$work/ranged-media"
-    timeout 185 "$work/ranged-media/bin/python" -m pip install --only-binary=:all: --no-deps \
+    "$image_python" -m venv --system-site-packages "$work/sequential-media"
+    timeout 185 "$work/sequential-media/bin/python" -m pip install --only-binary=:all: --no-deps \
       'av==16.0.1' 'imageio-ffmpeg==0.6.0'
-    timeout 550 "$work/ranged-media/bin/python" "$root/stage_real_control_range.py" \
-      "$media_source" "$start" "$duration" "$work" "$out/official-input.part.mp4" \
-      "$state/range-receipt.txt"
+    timeout 720 "$work/sequential-media/bin/python" "$root/stage_real_control_stream.py" \
+      "$media_source" "$start" "$duration" "$out/official-input.part.mp4" \
+      "$state/stream-receipt.txt"
   else
     timeout 180 "$ffmpeg" -nostdin -v error -xerror -y \
     -ss "$start" -i "$source_file" -t "$duration" -map 0:v:0 -map 0:a:0 \
