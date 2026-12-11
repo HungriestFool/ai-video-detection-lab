@@ -47,11 +47,36 @@ weight="$model/preview/model.safetensors"
 if [[ ! -f "$weight" ]]; then weight="$model/model.safetensors"; fi
 (printf '%s  %s\n' 1e89b8add074c082746481b080cfd079ff801b826e2397bf96ed6ed0b3ac3b7c "$weight" | sha256sum -c -) &
 weight_check_pid=$!
-phase preparing_cuda
+phase staging_and_setup
+official_media='https://iprsoftwaremedia.com/219/files/202612/0bbef51704a006345ae616a5d441d7ca/6b104e453d63326c3d4d51ab_nvidia-ceo-jensen-huang-gtc-dc-appearance/nvidia-ceo-jensen-huang-gtc-dc-appearance.mp4'
+official_page='https://nvidianews.nvidia.com/file/nvidia-ceo-jensen-huang-gtc-dc-appearance'
+media_source="${2:-$official_media}"
+start="${3:-50}"
+duration="${4:-30}"
+mkdir "$out"
+stage_excerpt() {
+  export DEFAKER_VENV=""
+  local ffmpeg input_option=()
+  if ! ffmpeg="$(command -v ffmpeg)"; then
+    "$image_python" -m venv --system-site-packages "$work/media"
+    timeout 150 "$work/media/bin/python" -m pip install --only-binary=:all: --no-deps 'imageio-ffmpeg==0.6.0'
+    ffmpeg="$("$work/media/bin/python" -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')"
+  fi
+  if [[ "$media_source" = https://* ]]; then input_option=(-rw_timeout 30000000); fi
+  timeout 180 "$ffmpeg" -nostdin -v error -xerror -y "${input_option[@]}" \
+    -ss "$start" -i "$media_source" -t "$duration" -map 0:v:0 -map 0:a:0 \
+    -vf "scale=1280:720:flags=lanczos,setsar=1" -c:v libx264 -threads 4 \
+    -preset veryfast -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart \
+    "$out/official-input.part.mp4"
+  mv "$out/official-input.part.mp4" "$out/official-input.mp4"
+  sha256sum "$out/official-input.mp4" > "$state/excerpt-sha256.txt"
+}
+stage_excerpt > "$state/excerpt.log" 2>&1 &
+excerpt_pid=$!
 export DEFAKER_PYTHON="$image_python" DEFAKER_VENV="$work/defaker"
 timeout 245 bash scripts/setup_defakerone2.sh
 py="$DEFAKER_VENV/bin/python"
-timeout 150 "$py" -m pip install --only-binary=:all: \
+timeout 540 "$py" -m pip install --timeout 45 --retries 3 --only-binary=:all: \
   'imageio-ffmpeg==0.6.0' 'onnxruntime-gpu==1.20.2' 'opencv-python-headless==4.12.0.88'
 
 phase verifying_assets
@@ -91,14 +116,10 @@ PY
 )"
 export LD_LIBRARY_PATH="$cuda_libs:${LD_LIBRARY_PATH:-}"
 
+wait "$excerpt_pid"
 phase scoring_and_rendering
-official_media='https://iprsoftwaremedia.com/219/files/202612/0bbef51704a006345ae616a5d441d7ca/6b104e453d63326c3d4d51ab_nvidia-ceo-jensen-huang-gtc-dc-appearance/nvidia-ceo-jensen-huang-gtc-dc-appearance.mp4'
-official_page='https://nvidianews.nvidia.com/file/nvidia-ceo-jensen-huang-gtc-dc-appearance'
-media_source="${2:-$official_media}"
-start="${3:-52}"
-duration="${4:-24}"
 export PYTHONPATH="$work/code/src"
-timeout 600 "$py" "$root/run_real_control_gpu.py" \
+timeout 600 "$py" "$root/run_real_control_gpu.py" --staged-excerpt \
   --source "$media_source" --source-page "$official_page" \
   --start "$start" --duration "$duration" --assets "$root/bili-identity-assets-20261210" \
   --model "$model" --config "$work/code/configs/models/defakerone2_16gb.yaml" \

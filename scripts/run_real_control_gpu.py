@@ -88,16 +88,17 @@ def main():
         parser.add_argument(f"--{name}", type=Path, required=True)
     parser.add_argument("--source", required=True)
     parser.add_argument("--source-page", required=True)
+    parser.add_argument("--staged-excerpt", action="store_true")
     parser.add_argument("--start", type=float, required=True)
     parser.add_argument("--duration", type=float, required=True)
     args = parser.parse_args()
     if not (math.isfinite(args.start) and args.start >= 0 and 8 <= args.duration <= 90):
         raise ValueError("Use a finite, nonnegative start and a duration between 8 and 90 seconds")
-    args.out.mkdir()
+    args.out.mkdir(exist_ok=args.staged_excerpt)
     args.profiles.mkdir(parents=True)
-    ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
     excerpt = args.out / "official-input.mp4"
-    cut_source(ffmpeg, args.source, args.start, args.duration, excerpt)
+    if not args.staged_excerpt:
+        cut_source(imageio_ffmpeg.get_ffmpeg_exe(), args.source, args.start, args.duration, excerpt)
     metadata = input_metadata(excerpt, args.duration)
     write_json(args.out / "input-receipt.txt", {
         **metadata, "source_page": args.source_page, "source_is_real": True,
