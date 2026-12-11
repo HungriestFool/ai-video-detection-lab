@@ -155,4 +155,4 @@ RTX 3090 共输出 126 条有效 DefakerOne2 分段记录，逐条核验窗口�
 - 标注版 `Jensen_Huang_Real_Control_DualBars_720p.mp4` SHA256 `de5c41d8966102fd33e9827c1bdd021b1eb9431a26cc439812bf137de824562c`
 - 两版 AAC 音频包 SHA256 `72781c69db434765a3b908b26ed8d2367d1979b3da7ad55380367add973a92e3`
 
-[包含成片、窗口分数和 GPU 证据的网盘目录](https://www.matpool.com/user/matbox?path=%2FAI_Video_Lab_20261209%2Freal-control-20261211-r8%2F)。实例 [w2oz2x](https://www.matpool.com/user/node-list?keywords=w2oz2x) 的清理状态以平台为准。
+[包含成片、窗口分数和 GPU 证据的网盘目录](https://www.matpool.com/user/matbox?path=%2FAI_Video_Lab_20261209%2Freal-control-20261211-r8%2F)。平台在北京时间约 17:35 确认实例 [w2oz2x 已释放](https://www.matpool.com/user/node-list?keywords=w2oz2x)。
